@@ -75,6 +75,8 @@ canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; transition: opacity 0.22s ease-out; }
 .loading.out { opacity: 0; }
+.loading canvas { width: 66px; height: 84px; margin-bottom: 4px; }
+.empty .ver { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 11px; color: var(--label3); font-variant-numeric: tabular-nums; }
 .loading span { font-size: 15px; color: var(--label2); }
 .loading .bar { width: 160px; }
 .msg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-size: 13px; color: var(--label2); text-align: center; flex: none; }
@@ -180,13 +182,14 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
       <button id="coachSkip">Skip</button>
       <span id="coachT" hidden></span><button id="coachNext" hidden></button>
     </div>
-    <div id="loading" class="loading" hidden><span>Finding the beat…</span><div class="bar"><i id="loadFill"></i></div></div>
+    <div id="loading" class="loading" hidden><canvas id="dancer" width="132" height="168"></canvas><span>Finding the beat…</span><div class="bar"><i id="loadFill"></i></div></div>
     <div id="toast" class="hud" hidden></div>
     <div id="empty" class="empty">
-      <svg class="mark" aria-hidden="true"><use href="#logo"/></svg>
+      <svg class="mark" id="homeMark" viewBox="0 0 64 64" aria-hidden="true"></svg>
       <h1>8-Count</h1>
       <p>Mirror, slow down, count the beats.</p>
       <label for="file" class="filled" role="button" tabindex="0">Choose video</label>
+      <span class="ver" id="ver"></span>
     </div>
   </div>
 
@@ -829,17 +832,22 @@ function drawLR() {
     txt(l, x, y + r * 0.07, `800 ${r * 1.25}px ${DISPLAY}`, '#0f1018', 'center', 'middle');
   });
 }
+// Le chiffre éclate pile sur le temps puis s'estompe : on voit où tombe le temps même à 56 BPM.
+// Durées en temps réel (dt est en temps vidéo, divisé par la vitesse).
+function beatGlow(dt) { return Math.exp(-(dt / rate()) / 0.2); }
 function drawNumber(info, cx, cy, size) {
   if (!info) return;
-  const pop = 1 + 0.3 * Math.max(0, 1 - info.dt / 0.16);
+  const dtR = info.dt / rate();
+  const pop = 1 + 0.28 * Math.max(0, 1 - dtR / 0.12);
   g.save(); g.translate(cx, cy); g.scale(pop, pop);
+  g.globalAlpha = 0.35 + 0.65 * beatGlow(info.dt);
   txt(String(info.count), 0, size * 0.04, `800 ${size}px ${DISPLAY}`, info.intro ? DIM : (info.count === 1 ? ACC : '#ffffff'), 'center', 'middle');
   g.restore();
 }
 function drawBand(info) {
   const y0 = H - B;
   g.fillStyle = BANDBG; g.fillRect(0, y0, W, B);
-  const fa = (info && !info.intro && info.count === 1) ? 0.4 * Math.max(0, 1 - info.dt / 0.4) : 0;
+  const fa = (info && !info.intro && info.count === 1) ? 0.4 * Math.max(0, 1 - info.dt / rate() / 0.35) : 0;
   if (fa) { g.fillStyle = `rgba(255,159,10,${fa})`; g.fillRect(0, y0, W, B); }
   g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, y0, W, 2);
   // content sits in the upper part of the band, clear of gallery controls at the very bottom
@@ -886,10 +894,64 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
+const APP_VERSION = '2.8';
+$('#ver').textContent = 'v' + APP_VERSION;
+// Logo de l'accueil : le point orange fait le tour des 8 temps
+const homeDots = (() => {
+  const m = $('#homeMark'), out = [];
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 4, c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', (32 + 22 * Math.cos(a)).toFixed(1)); c.setAttribute('cy', (32 + 22 * Math.sin(a)).toFixed(1));
+    m.appendChild(c); out.push(c);
+  }
+  return out;
+})();
+let homeK = -1;
+function tickHome(t) {
+  if ($('#empty').hidden) return;
+  const inf = beatInfo(t), k = inf && !inf.intro ? inf.count - 1 : 0; // même compte que le bandeau de démo
+  if (k === homeK) return; homeK = k;
+  homeDots.forEach((c, i) => { const on = i === k; c.setAttribute('r', on ? 5.5 : 4); c.setAttribute('fill', on ? '#ff9f0a' : 'rgba(255,255,255,0.85)'); });
+}
+// Petit danseur (running man) pendant « Finding the beat »
+const DC = $('#dancer'), dg = DC.getContext('2d');
+function tickDancer(now) {
+  if (!LD.on) return;
+  const W2 = DC.width, H2 = DC.height, u = H2 / 1.35, ox = W2 / 2, oy = H2 - 8;
+  const P = (x, y) => [ox + x * u, oy + y * u];
+  const beat = now / 1000 / 0.5, p = beat % 1;
+  dg.clearRect(0, 0, W2, H2);
+  dg.strokeStyle = '#fff'; dg.fillStyle = '#fff'; dg.lineCap = 'round'; dg.lineJoin = 'round'; dg.lineWidth = 0.065 * u;
+  const hip = [0, -0.52 + 0.035 * Math.cos(2 * Math.PI * p)], L = 0.28;
+  // pied : glisse en arrière au sol pendant 1 temps, puis remonte genou haut et revient devant
+  const foot = q => q < 1 ? [0.14 - 0.36 * q, 0] : [-0.22 + 0.36 * (q - 1), -0.34 * Math.sin(Math.PI * (q - 1))];
+  const leg = (q, alpha) => {
+    const f = foot(q), dx = f[0] - hip[0], dy = f[1] - hip[1], d = Math.min(Math.hypot(dx, dy), 2 * L - 1e-3);
+    const h = Math.sqrt(Math.max(0, L * L - d * d / 4)), n = Math.hypot(dx, dy) || 1;
+    let px = -dy / n, py = dx / n; if (px < 0) { px = -px; py = -py; } // genou vers l'avant
+    const kx = hip[0] + dx / 2 + px * h, ky = hip[1] + dy / 2 + py * h;
+    dg.globalAlpha = alpha; dg.beginPath(); dg.moveTo(...P(...hip)); dg.lineTo(...P(kx, ky)); dg.lineTo(...P(...f)); dg.stroke();
+  };
+  const q = beat % 2;
+  leg((q + 1) % 2, 0.55); leg(q, 1);
+  dg.globalAlpha = 1;
+  const sh = [0.03, hip[1] - 0.42];
+  dg.beginPath(); dg.moveTo(...P(...hip)); dg.lineTo(...P(...sh)); dg.stroke();
+  dg.beginPath(); dg.arc(...P(sh[0] + 0.02, sh[1] - 0.14), 0.085 * u, 0, Math.PI * 2); dg.fill();
+  const arm = (s, alpha) => {
+    const a = 0.9 * s; const el = [sh[0] + 0.2 * Math.sin(a), sh[1] + 0.2 * Math.cos(a)];
+    const hd = [el[0] + 0.17 * Math.sin(a + 1.6), el[1] + 0.17 * Math.cos(a + 1.6)];
+    dg.globalAlpha = alpha; dg.beginPath(); dg.moveTo(...P(...sh)); dg.lineTo(...P(...el)); dg.lineTo(...P(...hd)); dg.stroke();
+  };
+  const sw = Math.cos(Math.PI * q);
+  arm(-sw, 0.55); arm(sw, 1);
+  dg.globalAlpha = 1;
+}
 function frame(now) {
   requestAnimationFrame(frame);
-  tickLoading();
+  tickLoading(); tickDancer(now);
   const t = S.loaded ? shownTime(now) : (now / 1000) % 38;
+  if (!S.loaded) tickHome(t);
   checkTime(t);
   render(S.loaded && video.paused && !S.exporting ? pausedTime(t) : t);
   if (now - lastUI > 120) { lastUI = now; updateUI(t); }
@@ -961,7 +1023,7 @@ function refreshEights() {
 }
 
 // ---------- Loading and analysis ----------
-function setBusy(on) { S.busy = on; $('.app').classList.toggle('busy', on); if (!on) { S.userPlay = false; video.pause(); } }
+function setBusy(on) { S.busy = on; $('.app').classList.toggle('busy', on); if (!on) { S.userPlay = false; S.internalPlay = false; video.pause(); video.muted = false; } }
 async function loadFile(file) {
   if (!file || S.exporting || S.busy) return;
   video.pause();
@@ -979,8 +1041,10 @@ async function loadFile(file) {
   setupCanvas(video.videoWidth, video.videoHeight);
   setBusy(true); setLoading(0.03, 0.12);
   // show the first frame right away (iPhone only decodes a frame after a play)
-  try { video.muted = true; await video.play(); video.pause(); } catch (e) {}
-  video.muted = false;
+  // (la vidéo reste muette jusqu'à la fin du chargement ; setBusy(false) la met en pause et rend le son)
+  video.muted = true; S.internalPlay = true;
+  try { await video.play(); } catch (e) {}
+  video.pause(); S.internalPlay = false;
   await seek(0);
   applyRate(); enableAll();
   try {
@@ -1177,8 +1241,8 @@ async function motionScanPlay(end, onP) {
   const c = document.createElement('canvas'); c.width = 24; c.height = 42;
   const cx = c.getContext('2d', { willReadFrequently: true });
   const samples = []; let prev = null;
-  video.muted = true; await seek(0); video.playbackRate = 4;
-  try { await video.play(); } catch (e) { video.muted = false; applyRate(); return null; }
+  video.muted = true; await seek(0); video.playbackRate = 4; S.internalPlay = true;
+  try { await video.play(); } catch (e) { S.internalPlay = false; applyRate(); return null; }
   await new Promise(res => {
     const timer = setTimeout(res, 14000);
     const step = () => {
@@ -1194,7 +1258,7 @@ async function motionScanPlay(end, onP) {
     };
     step();
   });
-  video.pause(); video.muted = false; applyRate(); await seek(0);
+  video.pause(); S.internalPlay = false; applyRate(); await seek(0);
   return samples;
 }
 function motionSaysHalf(samples) {
@@ -1330,7 +1394,8 @@ video.addEventListener('play', setPlayIcon); video.addEventListener('pause', set
 // La vidéo ne joue que si Romain l'a demandé (ou pendant l'analyse / l'export) : iOS relance parfois
 // une lecture tout seul après l'analyse.
 function userPlay() { S.userPlay = true; return video.play().catch(() => { S.userPlay = false; }); }
-video.addEventListener('play', () => { if (!S.userPlay && !S.busy && !S.scanning && !S.exporting && !S.listening) video.pause(); });
+const stray = () => { if (!S.userPlay && !S.internalPlay && !S.exporting && !S.listening) video.pause(); };
+video.addEventListener('play', stray); video.addEventListener('playing', stray);
 video.addEventListener('pause', () => { if (!S.exporting) S.userPlay = false; });
 video.addEventListener('ended', () => { if (S.loopOn && !S.exporting) { const r = eightRange(S.loopN); if (r) { video.currentTime = r[0]; userPlay(); } } });
 $('#play').onclick = () => {

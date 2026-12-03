@@ -17,7 +17,10 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.5, 3 déc. 2026)
+## Fonctionnement actuel (v2.8, 3 déc. 2026)
+- Numéro de version : `APP_VERSION` dans `src/page.src.html`, affiché en petit en bas de l'accueil. L'incrémenter à chaque publication.
+- Accueil : le point orange du logo suit le compte du bandeau de démo (`tickHome`). Chargement : petit danseur « running man » dessiné en canvas (`tickDancer`).
+- Chiffre du compte : éclat sur le temps (agrandi + opaque) puis s'estompe vers 35 % en ~0,2 s de temps réel (`beatGlow`), pour voir où tombe le temps même à 56 BPM.
 - Lecture : `<video>` caché, rendu dans un `<canvas>` 720×1280 (vidéo + bandeau de comptage, pastilles L/R en miroir). Le son est joué par la vidéo elle-même (`preservesPitch`), sans Web Audio : le navigateur le garde calé sur l'image, écouteurs Bluetooth compris.
 - Horloge du compte : `shownTime(now)` = `mediaTime` de la dernière image (`requestVideoFrameCallback`) + temps écoulé depuis son affichage + une image de retard du canvas (`CANVAS_LAG`), sinon `currentTime`. Le chiffre change au moment exact du temps (calé sur le son), pas à l'image suivante.
 - Lecture seulement à la demande : `userPlay()` ; un écouteur `play` coupe toute lecture non demandée (iOS relançait la vidéo seule après l'analyse).
@@ -50,6 +53,7 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 11. (v2.5) Vidéo qui se lançait seule avec le son après « Finding the beat » : bloqué par `userPlay()`. Cause exacte sur iOS non identifiée.
 13. (v2.6) « Le 1 se met un peu à côté » : avant, Set 1 ramenait le 1 sur la grille du son et faisait sauter la vidéo sur ce temps. Maintenant, à l'arrêt, c'est l'image choisie qui fait foi.
 14. (v2.7) Romain trouvait le 1 « pas parfaitement calé » avec la v2.6 (1 posé sur l'image, donc grille décalée de la musique jusqu'à ±33 ms et plus). Retour au calage sur la musique, sans bouger la vidéo.
+15. (v2.8) La vidéo tournait encore pendant « Finding the beat ». Pendant le chargement la vidéo reste muette et seules les lectures internes (`S.internalPlay` : première image, analyse 4× de secours) sont permises ; écouteurs `play` et `playing`.
 12. Calage mesuré : la grille du son tombe à 5–20 ms des attaques (avant elles) sur NSYNC et sur la vidéo des danseurs.
 
 ## Vidéos de test
