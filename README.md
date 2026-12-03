@@ -4,4 +4,4 @@ Outil web pour apprendre les chorés de shuffle : miroir, ralenti, chiffres 1 à
 
 Le site est dans `public/index.html`. Chaque push sur `main` est déployé par Cloudflare (Workers Builds) sur shuffle8count.cosyshuffle.workers.dev.
 
-Version actuelle : v2.1 (accueil E1, lecteur 1a, icône écran d’accueil iPhone).
+Version actuelle : v2.2 (tempo vérifié par le mouvement du danseur pour les vidéos ralenties à 50 %).

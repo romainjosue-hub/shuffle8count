@@ -887,12 +887,15 @@ async function loadFile(file) {
   video.muted = false;
   await seek(0);
   applyRate(); enableAll();
-  toast('Finding the beat…', 4000);
+  toast('Finding the beat…', 15000);
   await new Promise(r => setTimeout(r, 30));
   try {
     const res = await getAudio(file);
     S.via = res.via;
     useSamples(res.x, res.sr);
+    // Le son ne distingue pas une musique à 112 BPM de la même musique ralentie à 50 % (56 BPM) :
+    // on regarde le rythme des mouvements du danseur pour trancher.
+    try { const m = await motionScan(); if (m && motionSaysHalf(m)) halveTempo(); } catch (e) {}
     toast(Math.round(60 / S.T) + ' BPM');
     guide(2);
   } catch (e) {
@@ -993,6 +996,72 @@ async function listenAnalyse() {
   message('Listening… let the video play to the end.');
   video.play().catch(finish);
 }
+// ---------- Rythme des mouvements (pour les vidéos déjà ralenties) ----------
+async function motionScan() {
+  const end = Math.min(S.dur, 36);
+  if (end < 8) return null;
+  S.scanning = true;
+  const c = document.createElement('canvas'); c.width = 24; c.height = 42;
+  const cx = c.getContext('2d', { willReadFrequently: true });
+  const samples = []; let prev = null;
+  video.muted = true; await seek(0); video.playbackRate = 4;
+  try { await video.play(); } catch (e) { video.muted = false; S.scanning = false; applyRate(); return null; }
+  await new Promise(res => {
+    const timer = setTimeout(res, 14000);
+    const step = () => {
+      if (video.paused || video.ended || video.currentTime >= end) { clearTimeout(timer); res(); return; }
+      try {
+        cx.drawImage(video, 0, 0, 24, 42);
+        const d = cx.getImageData(0, 0, 24, 42).data;
+        if (prev) { let s = 0; for (let i = 0; i < d.length; i += 4) s += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]); if (s > 0) samples.push([video.currentTime, s]); }
+        prev = d;
+      } catch (e) { clearTimeout(timer); res(); return; }
+      if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(step); else requestAnimationFrame(step);
+    };
+    step();
+  });
+  video.pause(); video.muted = false; applyRate(); await seek(0);
+  S.scanning = false;
+  return samples;
+}
+function motionSaysHalf(samples) {
+  if (samples.length < 40 || !S.beats.length) return false;
+  const fs = 20, t0 = samples[0][0], t1 = samples[samples.length - 1][0];
+  if (t1 - t0 < 7) return false;
+  const n = Math.floor((t1 - t0) * fs), y = new Float64Array(n);
+  let j = 0;
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i / fs;
+    while (j < samples.length - 2 && samples[j + 1][0] < t) j++;
+    const [ta, va] = samples[j], [tb, vb] = samples[j + 1];
+    y[i] = tb > ta ? va + (vb - va) * (t - ta) / (tb - ta) : va;
+  }
+  const w = 10, z = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) { s += y[k]; c++; } z[i] = y[i] - s / c; }
+  const corr = lagSec => {
+    const L = Math.round(lagSec * fs); if (L < 1 || L >= n - 10) return 0;
+    let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, m = n - L;
+    for (let i = 0; i < m; i++) { const a = z[i], b = z[i + L]; sx += a; sy += b; sxx += a * a; syy += b * b; sxy += a * b; }
+    const cov = sxy / m - (sx / m) * (sy / m), va = sxx / m - (sx / m) ** 2, vb = syy / m - (sy / m) ** 2;
+    return va > 0 && vb > 0 ? cov / Math.sqrt(va * vb) : 0;
+  };
+  // force de la périodicité autour d'un temps et de deux temps (±8 %, pour tolérer un petit écart)
+  const peak = lag => { let m = -1; for (let f = 0.92; f <= 1.081; f += 0.02) m = Math.max(m, corr(lag * f)); return m; };
+  const a1 = peak(S.T), a2 = peak(2 * S.T);
+  return a2 > 0.08 && a1 > -0.2 && a1 < 0.7 * a2 && 30 / S.T >= 45;
+}
+function halveTempo() {
+  const T2 = S.T * 2, oneT = S.beats[S.k1];
+  let t0 = oneT;
+  if (S.A) {
+    const str = st => gridStrength(S.A.low, S.A.fps, S.A.off, st, T2, S.dur) + gridStrength(S.A.env, S.A.fps, S.A.off, st, T2, S.dur);
+    if (str(oneT + S.T) > str(oneT)) t0 = oneT + S.T;
+    const g = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T2, S.dur);
+    setGrid(g.t0, g.T); S.A.T = g.T; S.A.t0 = g.t0;
+    S.k1 = guessOne(S.beats, S.A);
+  } else { setGrid(t0, T2); S.k1 = nearestIndex(S.beats, oneT); }
+  refreshEights();
+}
 function setGrid(t0, T) { S.T = T; S.beats = makeBeats(t0, T, S.dur); }
 function changeTempo(f) {
   if (!S.beats.length) return;
@@ -1012,7 +1081,7 @@ function showOne(msg) {
   if (G.step === 2) setTimeout(() => guide(3), 1300);
 }
 $('#one').onclick = () => {
-  if (!S.beats.length) return;
+  if (!S.beats.length || S.scanning) return;
   S.k1 = nearestIndex(S.beats, video.currentTime + S.offset / 1000 - (video.paused ? 0 : 0.04));
   showOne('1 set');
 };
@@ -1045,7 +1114,7 @@ function setPlayIcon() {
 video.addEventListener('play', setPlayIcon); video.addEventListener('pause', setPlayIcon);
 video.addEventListener('ended', () => { if (S.loopOn && !S.exporting) { const r = eightRange(S.loopN); if (r) { video.currentTime = r[0]; video.play(); } } });
 $('#play').onclick = () => {
-  if (!S.loaded || S.exporting) return;
+  if (!S.loaded || S.exporting || S.scanning) return;
   ensureAudio(); applyRate();
   if (video.paused) video.play().catch(() => {}); else video.pause();
 };
@@ -1080,7 +1149,7 @@ function openSheet(id, back) { $(id).hidden = false; $(back).hidden = false; }
 function closeSheets() { if (S.exporting) return; ['#settings', '#setBack', '#exportSheet'].forEach(s => $(s).hidden = true); }
 $('#bpm').onclick = () => openSheet('#settings', '#setBack');
 $('#tapFallback').onclick = () => { openSheet('#settings', '#setBack'); if (!S.tapping) $('#tapMode').click(); };
-$('#openExport').onclick = () => { if (S.exporting || !S.loaded) return; video.pause(); if (G.step) guide(0, true); doExport(); };
+$('#openExport').onclick = () => { if (S.exporting || !S.loaded || S.scanning) return; video.pause(); if (G.step) guide(0, true); doExport(); };
 document.querySelectorAll('.close, .backdrop').forEach(el => el.onclick = closeSheets);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 
