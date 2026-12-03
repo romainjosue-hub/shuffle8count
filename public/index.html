@@ -893,7 +893,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.9';
+const APP_VERSION = '2.10';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -1371,22 +1371,56 @@ $('#play').onclick = () => {
 (() => {
   let x0 = null, t0 = 0, moved = false;
   const PX = 14, STEP = 1 / 30;
-  cv.addEventListener('pointerdown', e => { if (!S.loaded || S.busy || S.exporting) return; x0 = e.clientX; t0 = video.currentTime; moved = false; });
+  cv.addEventListener('pointerdown', e => { if (!S.loaded || S.busy || S.exporting) return; scrubPrime(); x0 = e.clientX; t0 = video.currentTime; moved = false; });
   cv.addEventListener('pointermove', e => {
     if (x0 == null) return;
     const n = Math.round((e.clientX - x0) / PX);
     if (!moved && n === 0) return;
     if (!moved) { moved = true; video.pause(); t0 = video.currentTime; x0 = e.clientX; return; }
     const t = Math.min(S.dur, Math.max(0, t0 + n * STEP));
-    if (Math.abs(t - video.currentTime) > 1e-3) video.currentTime = t;
+    if (Math.abs(t - video.currentTime) > 1e-3) { video.currentTime = t; scrubSound(t); }
   });
   const end = () => { x0 = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.style.touchAction = 'pan-y';
 })();
+// Son pendant qu'on déplace la lecture (barre ou glisser sur la vidéo), comme dans un logiciel de montage :
+// à chaque déplacement, un petit morceau de 90 ms du son à cet endroit. Contexte audio séparé de la vidéo
+// (la vidéo garde son son natif), créé au premier toucher (obligatoire sur iPhone).
+const SCRUB = { ac: null, buf: null, pcm: null, at: 0 };
+function scrubPrime() {
+  if (!S.pcm || S.exporting || S.busy) return;
+  try {
+    if (!SCRUB.ac) {
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // jouer même en mode silencieux
+      SCRUB.ac = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (SCRUB.ac.state === 'suspended') SCRUB.ac.resume();
+    if (SCRUB.pcm !== S.pcm) {
+      const p = S.pcm, b = SCRUB.ac.createBuffer(p.chs.length, p.chs[0].length, p.sr);
+      p.chs.forEach((c, i) => b.copyToChannel(c, i));
+      SCRUB.buf = b; SCRUB.pcm = p;
+    }
+  } catch (e) { SCRUB.buf = null; }
+}
+function scrubSound(t) {
+  const ac = SCRUB.ac, b = SCRUB.buf;
+  if (!ac || !b || SCRUB.pcm !== S.pcm || !video.paused || S.exporting) return;
+  const now = ac.currentTime;
+  if (now - SCRUB.at < 0.045) return; // au plus ~22 morceaux par seconde
+  SCRUB.at = now;
+  const len = 0.09, src = ac.createBufferSource(), gn = ac.createGain();
+  src.buffer = b; src.connect(gn); gn.connect(ac.destination);
+  gn.gain.setValueAtTime(0, now);
+  gn.gain.linearRampToValueAtTime(1, now + 0.006);
+  gn.gain.setValueAtTime(1, now + len - 0.02);
+  gn.gain.linearRampToValueAtTime(0, now + len);
+  src.start(now, Math.max(0, Math.min(t + S.offset / 1000, b.duration - len)), len);
+}
 let scrubbing = false;
 const scrub = $('#scrub');
-scrub.addEventListener('input', () => { scrubbing = true; video.currentTime = scrub.value / 1000 * S.dur; });
+scrub.addEventListener('pointerdown', scrubPrime); scrub.addEventListener('touchstart', scrubPrime, { passive: true });
+scrub.addEventListener('input', () => { scrubbing = true; const t = scrub.value / 1000 * S.dur; video.currentTime = t; scrubSound(t); });
 scrub.addEventListener('change', () => { scrubbing = false; });
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); $('#play').click(); }
