@@ -3,196 +3,246 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
 <title>Shuffle 8-Count</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Ccircle cx='47.6' cy='16.4' r='4'/%3E%3Ccircle cx='54' cy='32' r='4'/%3E%3Ccircle cx='47.6' cy='47.6' r='4'/%3E%3Ccircle cx='32' cy='54' r='4'/%3E%3Ccircle cx='16.4' cy='47.6' r='4'/%3E%3Ccircle cx='10' cy='32' r='4'/%3E%3Ccircle cx='16.4' cy='16.4' r='4'/%3E%3C/g%3E%3Ccircle cx='32' cy='10' r='5.5' fill='%23ff9f0a'/%3E%3C/svg%3E">
 <style>
 :root {
-  /* One screen: header, stage (video + count band at the bottom), transport, speeds, actions, 8-count strip. Settings and export open as sheets. */
-  --bg: #0f1018;
-  --panel: #181a25;
-  --raise: #232638;
-  --line: #2e3144;
-  --text: #eef0f6;
-  --muted: #959bb2;
-  --accent: #ff6a3d;
-  --accent-ink: #1d0c05;
-  --display: "Bricolage Grotesque", system-ui, sans-serif;
-  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* One screen, iOS dark: nav bar, stage (video + count band), then controls grouped around the play button. Before a video is open, only the empty state shows. */
+  --bg: #000;
+  --s1: #1c1c1e;
+  --s2: #2c2c2e;
+  --s3: #3a3a3c;
+  --fill: rgba(118,118,128,0.24);
+  --label: #fff;
+  --label2: rgba(235,235,245,0.6);
+  --label3: rgba(235,235,245,0.3);
+  --accent: #ff9f0a;
+  --red: #ff453a;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, "Segoe UI", Roboto, sans-serif;
+  --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
-body { font: 400 15px/1.4 var(--body); -webkit-text-size-adjust: 100%; overflow: hidden; }
-.app { height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
-header { display: flex; align-items: center; gap: 8px; }
-.brand { font: 800 20px/1 var(--display); letter-spacing: -0.02em; flex: 1; white-space: nowrap; }
-.brand b { color: var(--accent); }
-.pill { font: 600 13px/1 var(--body); font-variant-numeric: tabular-nums; padding: 7px 10px; border-radius: 99px; background: var(--raise); color: var(--text); white-space: nowrap; }
-.stage { position: relative; flex: 1 1 auto; min-height: 0; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--label); }
+body { font: 400 17px/1.3 var(--font); letter-spacing: -0.01em; overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+:where(button, label[role=button]) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+button:disabled { opacity: 0.3; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+
+.app { height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 6px 16px calc(14px + env(safe-area-inset-bottom)); }
+
+/* Nav bar */
+.nav { display: flex; align-items: center; gap: 10px; height: 44px; flex: none; }
+.nav .mark { width: 28px; height: 28px; flex: none; }
+.nav .title { font-weight: 600; font-size: 17px; flex: 1; white-space: nowrap; }
+.textbtn { color: var(--accent); font-size: 17px; padding: 8px 2px; }
+.textbtn:active { opacity: 0.4; }
+
+/* Stage */
+.stage { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 22px; overflow: hidden; background: #0b0b0c; }
 canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
-.toast { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); background: rgba(24,26,37,0.94); border: 1px solid var(--line); padding: 8px 12px; border-radius: 99px; font: 600 13px/1.2 var(--body); white-space: nowrap; pointer-events: none; transition: opacity 0.25s; }
-.msg { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); text-align: center; }
-.transport { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
-.time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 5ch; text-align: right; }
-input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
-.seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 3px; background: var(--panel); border-radius: 12px; }
-.seg button { font: 600 13px/1 var(--body); font-variant-numeric: tabular-nums; color: var(--muted); background: transparent; border: 0; border-radius: 9px; height: 36px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
-.actions { display: flex; align-items: center; gap: 6px; }
-.actions .grow { flex: 1; }
-.ibtn, .btn { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; border: 1px solid var(--line); background: var(--raise); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.08s, background 0.15s; }
-.ibtn { width: 42px; height: 42px; border-radius: 12px; padding: 0; flex: none; }
-.ibtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ibtn.solid svg { fill: currentColor; stroke: none; }
-.ibtn.round { border-radius: 50%; width: 46px; height: 46px; }
-.btn { font: 600 15px/1 var(--body); border-radius: 12px; padding: 0 14px; height: 42px; }
-.btn.one { font: 800 17px/1 var(--display); background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 86px; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn.wide { width: 100%; height: 50px; font-size: 16px; }
-.btn.sm { height: 34px; font-size: 13px; }
-.ibtn:active:not(:disabled), .btn:active:not(:disabled), .seg button:active, .chip:active { transform: scale(0.9); }
-.ibtn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.ibtn.accent { color: var(--accent); }
-.ibtn:disabled, .btn:disabled, .seg button:disabled, .chip:disabled { opacity: 0.35; cursor: default; }
-.ibtn:focus-visible, .btn:focus-visible, .seg button:focus-visible, .chip:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.eights { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; min-height: 36px; }
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: linear-gradient(to bottom, rgba(0,0,0,0.86) 55%, rgba(0,0,0,0.55)); }
+.empty .mark { width: 72px; height: 72px; }
+.empty h1 { font: 700 28px/1.12 var(--font); letter-spacing: -0.02em; margin: 4px 0 0; text-wrap: balance; }
+.empty p { margin: 0; color: var(--label2); font-size: 15px; max-width: 28ch; line-height: 1.35; }
+.filled { display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 28px; border-radius: 14px; background: var(--accent); color: #000; font-weight: 600; font-size: 17px; margin-top: 6px; }
+.filled:active { opacity: 0.75; }
+.empty .fine { font-size: 13px; color: var(--label3); }
+
+.hud { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 14px; background: rgba(30,30,32,0.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font-size: 15px; font-weight: 600; white-space: nowrap; pointer-events: none; transition: opacity 0.25s; }
+.coach { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(30,30,32,0.86); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.coach .txt { flex: 1; display: grid; gap: 2px; }
+.coach .k { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.coach p { margin: 0; font-size: 15px; line-height: 1.3; }
+.coach button { color: var(--label2); font-size: 15px; padding: 6px 2px; }
+
+.msg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-size: 13px; color: var(--label2); text-align: center; flex: none; }
+.pill { height: 32px; padding: 0 14px; border-radius: 16px; background: var(--s2); font-size: 15px; }
+.pill.accent { background: var(--accent); color: #000; font-weight: 600; }
+
+/* Controls */
+.controls { display: grid; gap: 14px; flex: none; }
+.scrub { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+.scrub span { font-size: 12px; color: var(--label2); font-variant-numeric: tabular-nums; min-width: 4.2ch; }
+.scrub span:last-child { text-align: right; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; --p: 0%; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--p), rgba(255,255,255,0.2) var(--p)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; margin-top: -5px; box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.2); }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: #fff; }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+
+.main { display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; justify-items: center; }
+.tool { display: grid; justify-items: center; gap: 5px; font-size: 11px; color: var(--label2); width: 64px; }
+.tool .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--label); transition: background 0.15s, transform 0.1s; }
+.tool svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tool[aria-pressed="true"] .ic { color: var(--accent); background: rgba(255,159,10,0.16); }
+.tool:active .ic, .play:active, .one:active { transform: scale(0.9); }
+.play { width: 64px; height: 64px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; transition: transform 0.1s; margin-top: -10px; }
+.play svg { width: 26px; height: 26px; fill: currentColor; }
+.one .ic { background: var(--accent); color: #000; font: 800 22px/1 var(--round); }
+.tool:disabled { opacity: 0.3; }
+
+.seg { display: grid; grid-template-columns: repeat(6, 1fr); padding: 2px; border-radius: 9px; background: var(--fill); }
+.seg button { height: 30px; border-radius: 7px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--label); }
+.seg button[aria-pressed="true"] { background: #636366; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+
+.info { display: flex; align-items: center; gap: 10px; }
+.cell { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--s1); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cell .chev { color: var(--label3); font-size: 17px; }
+.info .grow { flex: 1; }
+.info .beat { font-size: 15px; color: var(--label2); font-variant-numeric: tabular-nums; }
+.info .beat b { color: var(--label); font-weight: 500; }
+.stepper { display: inline-flex; height: 36px; border-radius: 10px; background: var(--s1); overflow: hidden; }
+.stepper button { width: 44px; display: grid; place-items: center; }
+.stepper button + button { border-left: 1px solid rgba(84,84,88,0.6); }
+.stepper button:active:not(:disabled) { background: var(--s3); }
+.stepper svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.eights { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 .eights::-webkit-scrollbar { display: none; }
-.chip { flex: none; font: 600 13px/1 var(--body); font-variant-numeric: tabular-nums; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; height: 34px; min-width: 44px; padding: 0 10px; cursor: pointer; }
-.chip[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
-.chip.looping { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.chip.now { box-shadow: inset 0 -3px 0 var(--accent); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips .chip { height: 40px; min-width: 52px; }
+.chip { flex: none; height: 30px; min-width: 40px; padding: 0 12px; border-radius: 15px; background: var(--s1); color: var(--label2); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--s2); color: var(--label); }
+.chip.now { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.chip.looping { background: var(--accent); color: #000; }
+
+.pulse { animation: pulse 1.6s ease-out infinite; border-radius: 50%; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,159,10,0.65); } 100% { box-shadow: 0 0 0 14px rgba(255,159,10,0); } }
+
 /* Sheets */
-.backdrop { position: fixed; inset: 0; background: rgba(5,5,10,0.55); }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 82%; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; max-width: 560px; margin: 0 auto; }
-.sheet h2 { font: 800 18px/1 var(--display); margin: 0; flex: 1; }
-.sheet .head { display: flex; align-items: center; gap: 8px; }
-.field { display: grid; gap: 8px; }
-.field .lab { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.row > .btn { flex: 1; }
-select { font: 500 15px var(--body); color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; height: 42px; flex: 1; min-width: 0; }
-.check { display: flex; gap: 10px; align-items: center; cursor: pointer; }
-.check input { width: 20px; height: 20px; accent-color: var(--accent); }
-.bar { height: 8px; background: var(--raise); border-radius: 4px; overflow: hidden; }
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; max-height: 86%; overflow-y: auto; background: var(--s1); border-radius: 14px 14px 0 0; padding: 6px 16px calc(20px + env(safe-area-inset-bottom)); display: grid; gap: 16px; }
+.grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--s3); margin: 0 auto 2px; }
+.sheet .head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.sheet .head h2 { font-size: 17px; font-weight: 600; margin: 0; text-align: center; }
+.sheet .head .textbtn { justify-self: end; font-weight: 600; }
+.group { background: var(--s2); border-radius: 12px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 16px; }
+.row + .row { border-top: 0.5px solid rgba(84,84,88,0.65); }
+.row .grow { flex: 1; }
+.row .val { color: var(--label2); font-variant-numeric: tabular-nums; }
+.row .textbtn { padding: 4px 0; }
+.foot { font-size: 13px; color: var(--label2); padding: 0 16px; margin-top: -8px; }
+.tap { width: 100%; height: 120px; border-radius: 16px; background: var(--accent); color: #000; font: 800 30px var(--round); }
+.tap:active { opacity: 0.8; }
+.bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.15); overflow: hidden; }
 .bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
-.small { font-size: 13px; color: var(--muted); }
-#out { width: 100%; max-height: 38vh; border-radius: 12px; background: #000; }
-.tap { height: 110px; font: 800 30px/1 var(--display); width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-radius: 16px; }
+.big { width: 100%; height: 50px; border-radius: 14px; background: var(--accent); color: #000; font-weight: 600; font-size: 17px; }
+.big:active { opacity: 0.75; }
+.center { text-align: center; color: var(--label2); font-size: 13px; }
 .srcvid { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
-.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 16px; background: rgba(15,16,24,0.55); }
-.stepnum { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 800 18px/34px var(--display); }
-.empty h2 { font: 800 22px/1.15 var(--display); margin: 0; text-wrap: balance; }
-.empty .btn { height: 50px; padding: 0 22px; font-size: 16px; }
-.coach { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; background: var(--text); color: var(--bg); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
-.coach .k { font: 700 12px/1 var(--body); text-transform: uppercase; letter-spacing: 0.06em; color: #b2421f; }
-.coach b { font: 800 17px/1.2 var(--display); }
-.coach p { margin: 0; font-size: 14px; line-height: 1.35; }
-.coach .row { justify-content: space-between; }
-.coach .btn { height: 34px; font-size: 14px; background: var(--bg); color: var(--text); border-color: var(--bg); flex: none; }
-.coach .skip { background: none; border: 0; color: #5c6178; font: 600 13px var(--body); cursor: pointer; padding: 0; }
-.pulse { animation: pulse 1.4s ease-out infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,106,61,0.7); } 100% { box-shadow: 0 0 0 14px rgba(255,106,61,0); } }
-button.pill { border: 0; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .pulse { animation: none; box-shadow: 0 0 0 3px var(--accent); } }
-@media (prefers-reduced-motion: reduce) { .ibtn, .btn, .toast { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; box-shadow: 0 0 0 3px var(--accent); } .hud, .tool .ic { transition: none; } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="15" fill="#1c1c1e"/>
+    <g fill="#fff" fill-opacity=".85"><circle cx="47.6" cy="16.4" r="4"/><circle cx="54" cy="32" r="4"/><circle cx="47.6" cy="47.6" r="4"/><circle cx="32" cy="54" r="4"/><circle cx="16.4" cy="47.6" r="4"/><circle cx="10" cy="32" r="4"/><circle cx="16.4" cy="16.4" r="4"/></g>
+    <circle cx="32" cy="10" r="5.5" fill="#ff9f0a"/>
+  </symbol>
+</svg>
 <div class="app">
-  <header>
-    <div class="brand">Shuffle <b>8</b>-Count</div>
-    <button id="bpm" class="pill" aria-label="Tempo and fine-tuning" disabled>— BPM</button>
-    <label for="file" class="ibtn accent" aria-label="Open video" role="button" tabindex="0">
-      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg>
-    </label>
+  <header class="nav">
+    <svg class="mark" aria-hidden="true"><use href="#logo"/></svg>
+    <span class="title">8-Count</span>
+    <label for="file" class="textbtn" role="button" tabindex="0">Open</label>
     <input id="file" type="file" accept="video/*,.mp4,.mov,.webm" hidden>
   </header>
 
   <div class="stage">
-    <canvas id="stage" width="720" height="1280" aria-label="Video preview with beat counts"></canvas>
-    <div id="toast" class="toast" hidden></div>
-    <div id="coach" class="coach" hidden role="status"><span class="k" id="coachK"></span><b id="coachT"></b><p id="coachP"></p><div class="row"><button class="skip" id="coachSkip">Skip guide</button><button class="btn" id="coachNext">Next</button></div></div>
+    <canvas id="stage" width="720" height="1280" aria-label="Video with beat counts"></canvas>
+    <div id="coach" class="coach" hidden role="status">
+      <div class="txt"><span class="k" id="coachK"></span><p id="coachP"></p></div>
+      <button id="coachSkip">Skip</button>
+      <span id="coachT" hidden></span><button id="coachNext" hidden></button>
+    </div>
+    <div id="toast" class="hud" hidden></div>
     <div id="empty" class="empty">
-      <span class="stepnum">1</span>
-      <h2>Open a shuffle video</h2>
-      <label for="file" class="btn primary" role="button" tabindex="0">Choose video</label>
-      <span class="small">Stays on your phone. Nothing is uploaded.</span>
+      <svg class="mark" aria-hidden="true"><use href="#logo"/></svg>
+      <h1>Learn any shuffle routine</h1>
+      <p>Mirrored, slowed down, with every beat counted from 1 to 8.</p>
+      <label for="file" class="filled" role="button" tabindex="0">Choose Video</label>
+      <span class="fine">Stays on your phone. Nothing is uploaded.</span>
     </div>
   </div>
 
-  <div id="msg" class="msg" hidden><span id="msgText"></span><button id="listen" class="btn sm primary" hidden>Analyze by listening</button><button id="tapFallback" class="btn sm" hidden>Tap the beat</button></div>
+  <div id="msg" class="msg" hidden><span id="msgText"></span><button id="listen" class="pill accent" hidden>Analyze by listening</button><button id="tapFallback" class="pill" hidden>Tap the beat</button></div>
 
-  <div class="transport">
-    <button id="play" class="ibtn round solid" aria-label="Play" disabled>
-      <svg viewBox="0 0 24 24" id="icoPlay"><path d="M7 4.5v15l13-7.5z"/></svg>
-      <svg viewBox="0 0 24 24" id="icoPause" style="display:none"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>
-    </button>
-    <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Position">
-    <span id="time" class="time">0:00</span>
+  <div id="controls" class="controls" hidden>
+    <div class="scrub">
+      <span id="time">0:00.0</span>
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Position">
+      <span id="dur">0:00.0</span>
+    </div>
+
+    <div class="main">
+      <button id="mirror" class="tool" aria-pressed="true" aria-label="Mirror">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z"/></svg></span>Mirror
+      </button>
+      <button id="loop" class="tool" aria-pressed="false" aria-label="Loop the selected 8-count">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></span>Loop
+      </button>
+      <button id="play" class="play" aria-label="Play">
+        <svg viewBox="0 0 24 24" id="icoPlay"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>
+        <svg viewBox="0 0 24 24" id="icoPause" style="display:none"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>
+      </button>
+      <button id="one" class="tool one" aria-label="Set the 1 here"><span class="ic">1</span>Set 1</button>
+      <button id="openExport" class="tool" aria-label="Export video">
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>Export
+      </button>
+    </div>
+
+    <div id="speeds" class="seg" role="group" aria-label="Playback speed"></div>
+
+    <div class="info">
+      <button id="bpm" class="cell" aria-label="Tempo and fine-tuning"><span id="bpmVal">— BPM</span><span class="chev">›</span></button>
+      <span class="grow"></span>
+      <span class="beat">Beat 1 <b id="oneTime">–</b></span>
+      <span class="stepper">
+        <button id="prevBeat" aria-label="Move the 1 one beat earlier"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button id="nextBeat" aria-label="Move the 1 one beat later"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </span>
+    </div>
+
+    <div id="eights" class="eights" role="group" aria-label="8-counts"></div>
   </div>
-
-  <div id="speeds" class="seg" role="group" aria-label="Playback speed"></div>
-
-  <div class="actions">
-    <button id="prevBeat" class="ibtn" aria-label="Move the 1 one beat earlier" disabled>
-      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
-    </button>
-    <button id="one" class="btn one" aria-label="Set the 1 here" disabled>Set 1</button>
-    <button id="nextBeat" class="ibtn" aria-label="Move the 1 one beat later" disabled>
-      <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
-    </button>
-    <span class="grow"></span>
-    <button id="mirror" class="ibtn" aria-pressed="true" aria-label="Mirror">
-      <svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z"/></svg>
-    </button>
-    <button id="loop" class="ibtn" aria-pressed="false" aria-label="Loop the selected 8-count" disabled>
-      <svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>
-    </button>
-    <button id="openExport" class="ibtn accent" aria-label="Export video" disabled>
-      <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-    </button>
-  </div>
-
-  <div id="eights" class="eights" role="group" aria-label="8-counts"></div>
 </div>
 
-<!-- Settings -->
+<!-- Fine-tune -->
 <div id="setBack" class="backdrop" hidden></div>
-<div id="settings" class="sheet" hidden role="dialog" aria-label="Settings">
-  <div class="head"><h2>Fine-tune</h2><button class="ibtn close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div class="field">
-    <label class="lab" for="offset">Count offset <span id="offsetVal">0 ms</span></label>
-    <input id="offset" type="range" min="-200" max="200" step="10" value="0">
+<div id="settings" class="sheet" hidden role="dialog" aria-label="Fine-tune">
+  <div class="grabber"></div>
+  <div class="head"><span></span><h2>Fine-tune</h2><button class="textbtn close">Done</button></div>
+  <div class="group">
+    <div class="row"><span class="grow">Tempo</span><span class="val" id="bpm2"></span></div>
+    <div class="row"><button id="half" class="textbtn">Half speed count</button><span class="grow"></span><button id="double" class="textbtn">Double</button></div>
   </div>
-  <div class="field">
-    <span class="lab">Tempo <span id="bpm2"></span></span>
-    <div class="row"><button id="half" class="btn">Half</button><button id="double" class="btn">Double</button></div>
+  <div class="group">
+    <div class="row"><label for="offset" class="grow">Count offset</label><span class="val" id="offsetVal">0 ms</span></div>
+    <div class="row"><input id="offset" type="range" min="-200" max="200" step="10" value="0" aria-label="Count offset"></div>
   </div>
-  <div class="field">
-    <span class="lab">Tap tempo</span>
-    <span class="small">Start on the 1, tap at least 8 beats.</span>
-    <button id="tapMode" class="btn">Start tapping</button>
-    <button id="tap" class="btn tap" hidden>TAP</button>
-    <span id="tapInfo" class="small"></span>
+  <div class="group">
+    <div class="row"><span class="grow">Tap the beat</span><button id="tapMode" class="textbtn">Start</button></div>
   </div>
-  <span class="small">Runs on your device. Nothing is uploaded.<span id="via"></span></span>
+  <p class="foot" id="tapInfo">Play the video, start on the 1, tap at least 8 beats.</p>
+  <button id="tap" class="tap" hidden>Tap</button>
+  <p class="foot">Runs on your device. Nothing is uploaded.<span id="via"></span></p>
 </div>
 
-<!-- Export: one tap, progress then save -->
+<!-- Export -->
 <div id="exportSheet" class="sheet" hidden role="dialog" aria-label="Export">
-  <div class="head"><h2 id="exTitle">Exporting…</h2><button class="ibtn close" id="exClose" aria-label="Close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div id="exProg" class="field">
+  <div class="grabber"></div>
+  <div class="head"><span></span><h2 id="exTitle">Exporting…</h2><button class="textbtn" id="exClose" hidden>Done</button></div>
+  <div id="exProg" class="setting" style="display:grid;gap:10px">
     <div class="bar"><i id="barFill"></i></div>
-    <div class="row"><span id="exText" class="small" style="flex:1">Keep the screen on.</span><button id="cancel" class="btn sm" style="flex:none">Stop</button></div>
+    <div class="row" style="padding:0"><span id="exText" class="grow center" style="text-align:left">Keep the screen on.</span><button id="cancel" class="textbtn" style="color:var(--red)">Stop</button></div>
   </div>
-  <div id="result" class="field" hidden>
-    <button id="save" class="btn primary wide">Save to Photos</button>
-    <span id="saveMsg" class="small"></span>
+  <div id="result" style="display:grid;gap:10px" hidden>
+    <button id="save" class="big">Save Video</button>
+    <span id="saveMsg" class="center"></span>
   </div>
 </div>
 
@@ -643,9 +693,9 @@ if (typeof module !== 'undefined') module.exports = { demuxAudio };
 const $ = s => document.querySelector(s);
 const video = $('#src'), cv = $('#stage'), g = cv.getContext('2d');
 const SPEEDS = [50, 60, 70, 80, 90, 100];
-const ACC = '#ff6a3d', INK = '#eef0f6', MUTED = '#959bb2', DIM = '#5c6178', BANDBG = '#0f1018';
-const DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
-const BODY = '"IBM Plex Sans", system-ui, sans-serif';
+const ACC = '#ff9f0a', INK = '#ffffff', MUTED = 'rgba(235,235,245,0.6)', DIM = '#48484a', BANDBG = '#000000';
+const DISPLAY = 'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+const BODY = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
 
 const S = {
   loaded: false, ready: false, beats: [], T: 0.48, k1: 0, offset: 0, mirror: true, speed: 0.7,
@@ -703,7 +753,7 @@ function render(t) {
 }
 function placeholder(label) {
   const grd = g.createLinearGradient(0, VR.y, 0, VR.y + VR.h);
-  grd.addColorStop(0, '#1b1d2a'); grd.addColorStop(1, '#0c0d14');
+  grd.addColorStop(0, '#111113'); grd.addColorStop(1, '#0a0a0b');
   g.fillStyle = grd; g.fillRect(VR.x, VR.y, VR.w, VR.h);
   if (label) txt(label, W / 2, VR.y + VR.h * 0.45, `600 ${W * 0.048}px ${BODY}`, MUTED, 'center', 'middle');
 }
@@ -727,8 +777,8 @@ function drawBand(info) {
   const y0 = H - B;
   g.fillStyle = BANDBG; g.fillRect(0, y0, W, B);
   const fa = (info && !info.intro && info.count === 1) ? 0.4 * Math.max(0, 1 - info.dt / 0.4) : 0;
-  if (fa) { g.fillStyle = `rgba(255,106,61,${fa})`; g.fillRect(0, y0, W, B); }
-  g.fillStyle = '#2e3144'; g.fillRect(0, y0, W, 2);
+  if (fa) { g.fillStyle = `rgba(255,159,10,${fa})`; g.fillRect(0, y0, W, B); }
+  g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(0, y0, W, 2);
   // content sits in the upper part of the band, clear of gallery controls at the very bottom
   const cy = y0 + B * 0.44, pad = W * 0.05;
   txt(info && info.intro ? 'INTRO' : '8-COUNT', pad, cy - B * 0.16, `600 ${B * 0.13}px ${BODY}`, MUTED);
@@ -739,8 +789,8 @@ function drawBand(info) {
     const cur = info && info.count === i + 1, past = info && i + 1 < info.count;
     g.beginPath(); g.arc(cx, cy - B * 0.04, r * (cur ? 1.35 : 1), 0, Math.PI * 2);
     if (cur) { g.fillStyle = info.intro ? DIM : (i === 0 ? ACC : INK); g.fill(); }
-    else if (past) { g.fillStyle = '#464b62'; g.fill(); }
-    else { g.strokeStyle = '#464b62'; g.lineWidth = Math.max(2, r * 0.3); g.stroke(); }
+    else if (past) { g.fillStyle = '#48484a'; g.fill(); }
+    else { g.strokeStyle = '#48484a'; g.lineWidth = Math.max(2, r * 0.3); g.stroke(); }
   }
   txt(Math.round(rate() * 100) + '%', (x0 + x1) / 2, cy + B * 0.2, `600 ${B * 0.13}px ${BODY}`, MUTED, 'center');
   drawNumber(info, W - pad - W * 0.09, cy, B * 0.72);
@@ -775,8 +825,9 @@ video.addEventListener('resize', () => { if (S.loaded && !S.exporting) setupCanv
 function fmt(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
 function updateUI(t) {
   if (!S.loaded) return;
-  $('#time').textContent = fmt(t);
+  $('#time').textContent = fmt(t); $('#dur').textContent = fmt(S.dur);
   if (!scrubbing) $('#scrub').value = Math.round(t / (S.dur || 1) * 1000);
+  $('#scrub').style.setProperty('--p', ($('#scrub').value / 10) + '%');
   const info = beatInfo(t + S.offset / 1000);
   const cur = info && !info.intro ? info.eight : 0;
   document.querySelectorAll('#eights .chip').forEach(c => c.classList.toggle('now', +c.dataset.n === cur));
@@ -792,7 +843,7 @@ function message(s, withListen, withTap) {
 }
 function showBpm() {
   const v = S.beats.length && S.loaded ? Math.round(60 / S.T) + ' BPM' : '— BPM';
-  $('#bpm').textContent = v; $('#bpm2').textContent = '· ' + v;
+  $('#bpmVal').textContent = v; $('#bpm2').textContent = v;
 }
 
 // ---------- 8-counts ----------
@@ -821,6 +872,7 @@ function refreshEights() {
   const sel = box.querySelector('[aria-pressed="true"]');
   if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('#loop').setAttribute('aria-pressed', String(S.loopOn));
+  $('#oneTime').textContent = S.loaded && S.beats.length ? fmt(S.beats[S.k1]) : '–';
   showBpm();
 }
 
@@ -1048,11 +1100,11 @@ $('#tapMode').onclick = () => {
   if (!S.tapping) {
     S.tapping = true; S.taps = [];
     $('#tap').hidden = false; $('#tapMode').textContent = 'Done';
-    $('#tapInfo').textContent = '0 taps';
+    $('#tapInfo').textContent = 'Tap on every beat, starting on the 1.';
     ensureAudio(); applyRate(); if (video.paused) video.play().catch(() => {});
   } else {
-    S.tapping = false; $('#tap').hidden = true; $('#tapMode').textContent = 'Start tapping';
-    if (S.taps.length < 8) { $('#tapInfo').textContent = 'At least 8 taps needed.'; return; }
+    S.tapping = false; $('#tap').hidden = true; $('#tapMode').textContent = 'Start';
+    if (S.taps.length < 8) { $('#tapInfo').textContent = 'At least 8 taps are needed. Try again.'; return; }
     let { t0, T } = fitTaps(S.taps);
     if (S.A) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); if (Math.abs(g2.T - T) / T < 0.03) { T = g2.T; t0 = g2.t0; } }
     setGrid(t0, T);
@@ -1114,7 +1166,7 @@ async function doExport() {
   const [ts, te] = exportRange();
   const cards = speeds.length > 1;
   S.exporting = true; S.cancel = false; S.loopOn = false; enableAll();
-  $('#exTitle').textContent = 'Exporting at ' + speeds[0] + '%…'; $('#exClose').hidden = true; $('#result').hidden = true; $('#exProg').hidden = false; $('#saveMsg').textContent = ''; $('#barFill').style.width = '0';
+  $('#exTitle').textContent = 'Exporting at ' + speeds[0] + '%'; $('#exClose').hidden = true; $('#result').hidden = true; $('#exProg').hidden = false; $('#saveMsg').textContent = ''; $('#barFill').style.width = '0';
   let wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   const tracks = [...cv.captureStream(30).getVideoTracks()];
   if (recDest) tracks.push(...recDest.stream.getAudioTracks());
@@ -1194,8 +1246,8 @@ const G = { step: 0 };
 let guideDone = false;
 try { guideDone = localStorage.getItem('sc8-guide') === 'done'; } catch (e) {}
 const STEPS = {
-  2: { targets: ['#play', '#one'], k: 'Step 2 of 3', t: 'Find the 1', p: 'Press play, then tap Set 1 on the dancer’s first step.' },
-  3: { targets: ['#openExport'], k: 'Step 3 of 3', t: 'Export', p: 'Pick your speeds and save the video to your gallery.' }
+  2: { targets: ['#play', '#one .ic'], k: 'Step 2 of 3', t: 'Find the 1', p: 'Press play, then tap 1 on the dancer’s first step.' },
+  3: { targets: ['#openExport .ic'], k: 'Step 3 of 3', t: 'Export', p: 'Pick your speeds and save the video to your gallery.' }
 };
 function guide(step, finish) {
   document.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
@@ -1218,6 +1270,7 @@ $('#coachSkip').onclick = () => guide(0, true);
 
 function enableAll() {
   const on = S.loaded && !S.exporting, beats = on && S.beats.length > 0;
+  $('#controls').hidden = !S.loaded;
   ['#play', '#scrub', '#bpm', '#mirror'].forEach(s => $(s).disabled = !on);
   ['#one', '#prevBeat', '#nextBeat', '#loop', '#openExport'].forEach(s => $(s).disabled = !beats);
   $('#openExport').disabled = !on;
@@ -1232,7 +1285,6 @@ document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadFile(f); });
 
 demo(); setupCanvas(1080, 1920); buildSpeeds(); refreshEights();
-$('#mirror').disabled = false;
 requestAnimationFrame(frame);
 })();
 </script>
