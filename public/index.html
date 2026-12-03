@@ -234,7 +234,10 @@ function normDetrend(a, fps) {
     out[i] = v > 0 ? v : 0;
     if (out[i] > mx) mx = out[i];
   }
-  if (mx > 0) for (let i = 0; i < n; i++) out[i] /= mx;
+  // normalise sur le 98e centile (pas le maximum) : un seul bruit très fort n'écrase plus le reste
+  const sorted = Float32Array.from(out).sort();
+  const ref = sorted[Math.floor(n * 0.98)] || mx;
+  if (ref > 0) for (let i = 0; i < n; i++) out[i] = Math.min(out[i] / ref, 1.5);
   return out;
 }
 
@@ -469,6 +472,13 @@ function analyseSignal(x, sr, dur) {
     const mid = gridStrength(A.low, A.fps, A.off, best.t0 + best.T / 2, best.T, dur);
     if (mid < 0.6 * on) break;
     best = refineGrid(A.env, A.fps, A.off, best.t0, best.T / 2, dur);
+  }
+  // Au-delà de 160 BPM, on compte en réalité un temps sur deux
+  while (60 / best.T > 160) {
+    const T2 = best.T * 2;
+    const sa = gridStrength(A.low, A.fps, A.off, best.t0, T2, dur) + gridStrength(A.env, A.fps, A.off, best.t0, T2, dur);
+    const sb = gridStrength(A.low, A.fps, A.off, best.t0 + best.T, T2, dur) + gridStrength(A.env, A.fps, A.off, best.t0 + best.T, T2, dur);
+    best = refineGrid(A.env, A.fps, A.off, sb > sa ? best.t0 + best.T : best.t0, T2, dur);
   }
   A.T = best.T; A.t0 = best.t0;
   return A;
