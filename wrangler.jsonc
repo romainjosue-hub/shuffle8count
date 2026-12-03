@@ -1,0 +1,6 @@
+{
+  // Site statique Shuffle 8-Count : Cloudflare publie le contenu de ./public
+  "name": "shuffle8count",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}

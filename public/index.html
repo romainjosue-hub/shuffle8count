@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shuffle 8-Count</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* One screen: header, stage (video + count band at the bottom), transport, speeds, actions, 8-count strip. Settings and export open as sheets. */
+  --bg: #0f1018;
+  --panel: #181a25;
+  --raise: #232638;
+  --line: #2e3144;
+  --text: #eef0f6;
+  --muted: #959bb2;
+  --accent: #ff6a3d;
+  --accent-ink: #1d0c05;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
+body { font: 400 15px/1.4 var(--body); -webkit-text-size-adjust: 100%; overflow: hidden; }
+.app { height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+header { display: flex; align-items: center; gap: 8px; }
+.brand { font: 800 20px/1 var(--display); letter-spacing: -0.02em; flex: 1; white-space: nowrap; }
+.brand b { color: var(--accent); }
+.pill { font: 600 13px/1 var(--body); font-variant-numeric: tabular-nums; padding: 7px 10px; border-radius: 99px; background: var(--raise); color: var(--text); white-space: nowrap; }
+.stage { position: relative; flex: 1 1 auto; min-height: 0; }
+canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
+.toast { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); background: rgba(24,26,37,0.94); border: 1px solid var(--line); padding: 8px 12px; border-radius: 99px; font: 600 13px/1.2 var(--body); white-space: nowrap; pointer-events: none; transition: opacity 0.25s; }
+.msg { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); text-align: center; }
+.transport { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 5ch; text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+.seg { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 3px; background: var(--panel); border-radius: 12px; }
+.seg button { font: 600 13px/1 var(--body); font-variant-numeric: tabular-nums; color: var(--muted); background: transparent; border: 0; border-radius: 9px; height: 36px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.actions { display: flex; align-items: center; gap: 6px; }
+.actions .grow { flex: 1; }
+.ibtn, .btn { -webkit-tap-highlight-color: transparent; touch-action: manipulation; cursor: pointer; border: 1px solid var(--line); background: var(--raise); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: transform 0.08s, background 0.15s; }
+.ibtn { width: 42px; height: 42px; border-radius: 12px; padding: 0; flex: none; }
+.ibtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ibtn.solid svg { fill: currentColor; stroke: none; }
+.ibtn.round { border-radius: 50%; width: 46px; height: 46px; }
+.btn { font: 600 15px/1 var(--body); border-radius: 12px; padding: 0 14px; height: 42px; }
+.btn.one { font: 800 17px/1 var(--display); background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 86px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.wide { width: 100%; height: 50px; font-size: 16px; }
+.btn.sm { height: 34px; font-size: 13px; }
+.ibtn:active:not(:disabled), .btn:active:not(:disabled), .seg button:active, .chip:active { transform: scale(0.9); }
+.ibtn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.ibtn.accent { color: var(--accent); }
+.ibtn:disabled, .btn:disabled, .seg button:disabled, .chip:disabled { opacity: 0.35; cursor: default; }
+.ibtn:focus-visible, .btn:focus-visible, .seg button:focus-visible, .chip:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eights { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; min-height: 36px; }
+.eights::-webkit-scrollbar { display: none; }
+.chip { flex: none; font: 600 13px/1 var(--body); font-variant-numeric: tabular-nums; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 9px; height: 34px; min-width: 44px; padding: 0 10px; cursor: pointer; }
+.chip[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+.chip.looping { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip.now { box-shadow: inset 0 -3px 0 var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .chip { height: 40px; min-width: 52px; }
+/* Sheets */
+.backdrop { position: fixed; inset: 0; background: rgba(5,5,10,0.55); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 82%; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; max-width: 560px; margin: 0 auto; }
+.sheet h2 { font: 800 18px/1 var(--display); margin: 0; flex: 1; }
+.sheet .head { display: flex; align-items: center; gap: 8px; }
+.field { display: grid; gap: 8px; }
+.field .lab { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row > .btn { flex: 1; }
+select { font: 500 15px var(--body); color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; height: 42px; flex: 1; min-width: 0; }
+.check { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.bar { height: 8px; background: var(--raise); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); }
+.small { font-size: 13px; color: var(--muted); }
+#out { width: 100%; max-height: 38vh; border-radius: 12px; background: #000; }
+.tap { height: 110px; font: 800 30px/1 var(--display); width: 100%; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); border-radius: 16px; }
+.srcvid { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 16px; background: rgba(15,16,24,0.55); }
+.stepnum { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 800 18px/34px var(--display); }
+.empty h2 { font: 800 22px/1.15 var(--display); margin: 0; text-wrap: balance; }
+.empty .btn { height: 50px; padding: 0 22px; font-size: 16px; }
+.coach { position: absolute; z-index: 5; left: 8px; right: 8px; top: 8px; background: var(--text); color: var(--bg); border-radius: 14px; padding: 12px 14px; display: grid; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+.coach .k { font: 700 12px/1 var(--body); text-transform: uppercase; letter-spacing: 0.06em; color: #b2421f; }
+.coach b { font: 800 17px/1.2 var(--display); }
+.coach p { margin: 0; font-size: 14px; line-height: 1.35; }
+.coach .row { justify-content: space-between; }
+.coach .btn { height: 34px; font-size: 14px; background: var(--bg); color: var(--text); border-color: var(--bg); flex: none; }
+.coach .skip { background: none; border: 0; color: #5c6178; font: 600 13px var(--body); cursor: pointer; padding: 0; }
+.pulse { animation: pulse 1.4s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,106,61,0.7); } 100% { box-shadow: 0 0 0 14px rgba(255,106,61,0); } }
+button.pill { border: 0; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; box-shadow: 0 0 0 3px var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .ibtn, .btn, .toast { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Shuffle <b>8</b>-Count</div>
+    <button id="bpm" class="pill" aria-label="Tempo and fine-tuning" disabled>— BPM</button>
+    <label for="file" class="ibtn accent" aria-label="Open video" role="button" tabindex="0">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/></svg>
+    </label>
+    <input id="file" type="file" accept="video/*,.mp4,.mov,.webm" hidden>
+  </header>
+
+  <div class="stage">
+    <canvas id="stage" width="720" height="1280" aria-label="Video preview with beat counts"></canvas>
+    <div id="toast" class="toast" hidden></div>
+    <div id="coach" class="coach" hidden role="status"><span class="k" id="coachK"></span><b id="coachT"></b><p id="coachP"></p><div class="row"><button class="skip" id="coachSkip">Skip guide</button><button class="btn" id="coachNext">Next</button></div></div>
+    <div id="empty" class="empty">
+      <span class="stepnum">1</span>
+      <h2>Open a shuffle video</h2>
+      <label for="file" class="btn primary" role="button" tabindex="0">Choose video</label>
+      <span class="small">Stays on your phone. Nothing is uploaded.</span>
+    </div>
+  </div>
+
+  <div id="msg" class="msg" hidden><span id="msgText"></span><button id="listen" class="btn sm primary" hidden>Analyze by listening</button><button id="tapFallback" class="btn sm" hidden>Tap the beat</button></div>
+
+  <div class="transport">
+    <button id="play" class="ibtn round solid" aria-label="Play" disabled>
+      <svg viewBox="0 0 24 24" id="icoPlay"><path d="M7 4.5v15l13-7.5z"/></svg>
+      <svg viewBox="0 0 24 24" id="icoPause" style="display:none"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>
+    </button>
+    <input id="scrub" type="range" min="0" max="1000" value="0" step="1" disabled aria-label="Position">
+    <span id="time" class="time">0:00</span>
+  </div>
+
+  <div id="speeds" class="seg" role="group" aria-label="Playback speed"></div>
+
+  <div class="actions">
+    <button id="prevBeat" class="ibtn" aria-label="Move the 1 one beat earlier" disabled>
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button id="one" class="btn one" aria-label="Set the 1 here" disabled>Set 1</button>
+    <button id="nextBeat" class="ibtn" aria-label="Move the 1 one beat later" disabled>
+      <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <span class="grow"></span>
+    <button id="mirror" class="ibtn" aria-pressed="true" aria-label="Mirror">
+      <svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z"/></svg>
+    </button>
+    <button id="loop" class="ibtn" aria-pressed="false" aria-label="Loop the selected 8-count" disabled>
+      <svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>
+    </button>
+    <button id="openExport" class="ibtn accent" aria-label="Export video" disabled>
+      <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    </button>
+  </div>
+
+  <div id="eights" class="eights" role="group" aria-label="8-counts"></div>
+</div>
+
+<!-- Settings -->
+<div id="setBack" class="backdrop" hidden></div>
+<div id="settings" class="sheet" hidden role="dialog" aria-label="Settings">
+  <div class="head"><h2>Fine-tune</h2><button class="ibtn close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="field">
+    <label class="lab" for="offset">Count offset <span id="offsetVal">0 ms</span></label>
+    <input id="offset" type="range" min="-200" max="200" step="10" value="0">
+  </div>
+  <div class="field">
+    <span class="lab">Tempo <span id="bpm2"></span></span>
+    <div class="row"><button id="half" class="btn">Half</button><button id="double" class="btn">Double</button></div>
+  </div>
+  <div class="field">
+    <span class="lab">Tap tempo</span>
+    <span class="small">Start on the 1, tap at least 8 beats.</span>
+    <button id="tapMode" class="btn">Start tapping</button>
+    <button id="tap" class="btn tap" hidden>TAP</button>
+    <span id="tapInfo" class="small"></span>
+  </div>
+  <span class="small">Runs on your device. Nothing is uploaded.<span id="via"></span></span>
+</div>
+
+<!-- Export: one tap, progress then save -->
+<div id="exportSheet" class="sheet" hidden role="dialog" aria-label="Export">
+  <div class="head"><h2 id="exTitle">Exporting…</h2><button class="ibtn close" id="exClose" aria-label="Close" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="exProg" class="field">
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="row"><span id="exText" class="small" style="flex:1">Keep the screen on.</span><button id="cancel" class="btn sm" style="flex:none">Stop</button></div>
+  </div>
+  <div id="result" class="field" hidden>
+    <button id="save" class="btn primary wide">Save to Photos</button>
+    <span id="saveMsg" class="small"></span>
+  </div>
+</div>
+
+<video id="src" class="srcvid" playsinline preload="auto"></video>
+
+<script>
+// ---- Analyse du rythme : enveloppe d'attaques, tempo, grille de temps, "1" ----
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let j = 0; j < h; j++) {
+        const a = i + j, b = a + h;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+
+function normDetrend(a, fps) {
+  const n = a.length, w = Math.max(1, Math.round(fps * 0.25));
+  const ps = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) ps[i + 1] = ps[i] + a[i];
+  const out = new Float32Array(n);
+  let mx = 0;
+  for (let i = 0; i < n; i++) {
+    const lo = Math.max(0, i - w), hi = Math.min(n, i + w + 1);
+    const v = a[i] - (ps[hi] - ps[lo]) / (hi - lo);
+    out[i] = v > 0 ? v : 0;
+    if (out[i] > mx) mx = out[i];
+  }
+  if (mx > 0) for (let i = 0; i < n; i++) out[i] /= mx;
+  return out;
+}
+
+const ONSET_N = 1024, ONSET_H = 256;
+function onsetEnvelope(x, sr) {
+  const N = ONSET_N, H = ONSET_H, half = N / 2;
+  const nF = Math.max(1, Math.floor((x.length - N) / H) + 1);
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const lowBin = Math.max(3, Math.round(170 * N / sr));
+  const re = new Float32Array(N), im = new Float32Array(N);
+  let prev = new Float32Array(half), cur = new Float32Array(half);
+  const full = new Float32Array(nF), low = new Float32Array(nF);
+  for (let f = 0; f < nF; f++) {
+    const s = f * H;
+    for (let i = 0; i < N; i++) { re[i] = (x[s + i] || 0) * win[i]; im[i] = 0; }
+    fft(re, im);
+    let a = 0, b = 0;
+    for (let k = 1; k < half; k++) {
+      const m = Math.log1p(100 * Math.hypot(re[k], im[k]));
+      cur[k] = m;
+      const d = m - prev[k];
+      if (d > 0) { a += d; if (k < lowBin) b += d; }
+    }
+    if (f > 0) { full[f] = a; low[f] = b; }
+    const t = prev; prev = cur; cur = t;
+  }
+  const fps = sr / H;
+  const nf = normDetrend(full, fps), nl = normDetrend(low, fps);
+  const env = new Float32Array(nF);
+  for (let i = 0; i < nF; i++) env[i] = 0.4 * nf[i] + nl[i];
+  return { env, low: nl, fps, off: ONSET_OFF * N / sr };
+}
+// position (en fraction de N) de l'attaque par rapport au début de la trame ; calibré sur signal test
+var ONSET_OFF = 0.73;
+
+function estimatePeriod(env, fps) {
+  const n = env.length;
+  const minL = Math.floor(60 * fps / 200), maxL = Math.ceil(60 * fps / 65);
+  const L = Math.min(n - 2, maxL * 4 + 2);
+  const acf = new Float32Array(L + 1);
+  for (let l = 1; l <= L; l++) {
+    let s = 0;
+    for (let i = 0; i + l < n; i++) s += env[i] * env[i + l];
+    acf[l] = s / (n - l);
+  }
+  const top = Math.min(maxL, L);
+  const sc = new Float32Array(top + 2);
+  let best = -1, bl = minL;
+  for (let l = minL; l <= top; l++) {
+    const bpm = 60 * fps / l;
+    // centré sur 110 BPM : couvre la musique normale (115-140) et les vidéos déjà ralenties (70-110)
+    const w = Math.exp(-0.5 * Math.pow(Math.log2(bpm / 110) / 0.45, 2));
+    const s = acf[l] + (2 * l <= L ? 0.5 * acf[2 * l] : 0) + (4 * l <= L ? 0.25 * acf[4 * l] : 0);
+    sc[l] = s * w;
+    if (sc[l] > best) { best = sc[l]; bl = l; }
+  }
+  let lr = bl;
+  if (bl > minL && bl < top) {
+    const a = sc[bl - 1], b = sc[bl], c = sc[bl + 1], d = a - 2 * b + c;
+    if (d < 0) lr = bl + 0.5 * (a - c) / d;
+  }
+  return lr / fps;
+}
+
+
+// Choix du tempo : parmi les candidats de l'autocorrélation (et leurs doubles / moitiés),
+// garde celui dont les temps sont nettement plus forts que les contretemps.
+function chooseTempo(A) {
+  const env = A.env, fps = A.fps, n = env.length;
+  const minL = Math.floor(60 * fps / 200), maxL = Math.ceil(60 * fps / 55);
+  const acf = l => { let s = 0; for (let i = 0; i + l < n; i++) s += env[i] * env[i + l]; return s / (n - l); };
+  const vals = [];
+  for (let l = minL; l <= Math.min(maxL, n - 2); l++) vals.push([l, acf(l)]);
+  const peaks = vals.filter((v, i) => i > 0 && i < vals.length - 1 && v[1] >= vals[i - 1][1] && v[1] >= vals[i + 1][1])
+    .sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const cands = new Set();
+  for (const [l] of peaks) [l, l * 2, l / 2, l * 1.5, l / 1.5].forEach(c => { const bpm = 60 * fps / c; if (bpm >= 55 && bpm <= 200) cands.add(Math.round(bpm * 10) / 10); });
+  let best = null, bs = -Infinity;
+  for (const bpm of cands) {
+    const P = 60 * fps / bpm;
+    const { ph } = combBest(env, P);
+    let on = 0, offb = 0, c = 0;
+    for (let f = ph; f + P / 2 < n; f += P) { on += envAt(env, f); offb += envAt(env, f + P / 2); c++; }
+    if (!c) continue;
+    const w = bpm < 65 ? Math.exp(-0.5 * Math.pow(Math.log2(65 / bpm) / 0.25, 2))
+            : bpm > 160 ? Math.exp(-0.5 * Math.pow(Math.log2(bpm / 160) / 0.25, 2)) : 1;
+    const sc = (on - offb) / c * w;
+    if (sc > bs) { bs = sc; best = bpm; }
+  }
+  return best ? 60 / best : estimatePeriod(env, fps);
+}
+
+function envAt(env, f) {
+  const i = Math.floor(f);
+  if (i < 0 || i + 1 >= env.length) return 0;
+  const u = f - i;
+  return env[i] * (1 - u) + env[i + 1] * u;
+}
+
+function combBest(env, P) {
+  let bp = 0, bs = -1;
+  for (let ph = 0; ph < P; ph += 0.25) {
+    let s = 0;
+    for (let f = ph; f < env.length; f += P) s += envAt(env, f);
+    if (s > bs) { bs = s; bp = ph; }
+  }
+  return { ph: bp, score: bs };
+}
+function phaseSearch(env, fps, off, T) {
+  return combBest(env, T * fps).ph / fps + off;
+}
+// Affine la période : cherche le peigne de temps qui colle le mieux (±2,5 %)
+function fineTempo(env, fps, off, T) {
+  let best = T, bs = -1, bph = 0;
+  for (let i = -50; i <= 50; i++) {
+    const Tc = T * (1 + i * 0.0005);
+    const r = combBest(env, Tc * fps);
+    if (r.score > bs) { bs = r.score; best = Tc; bph = r.ph; }
+  }
+  return { T: best, t0: bph / fps + off };
+}
+
+// Recale une grille régulière sur les attaques réelles (moindres carrés pondérés)
+function refineGrid(env, fps, off, t0, T, dur) {
+  for (let it = 0; it < 3; it++) {
+    const win = 0.12 * T;
+    let sw = 0, sk = 0, st = 0, skk = 0, skt = 0, cnt = 0;
+    const k0 = Math.ceil(-t0 / T);
+    for (let k = k0; ; k++) {
+      const tp = t0 + k * T;
+      if (tp > dur) break;
+      const f0 = Math.max(0, Math.floor((tp - win - off) * fps));
+      const f1 = Math.min(env.length - 1, Math.ceil((tp + win - off) * fps));
+      let m = 0, mf = -1;
+      for (let f = f0; f <= f1; f++) if (env[f] > m) { m = env[f]; mf = f; }
+      if (mf < 0 || m < 0.15) continue;
+      // affinage parabolique du pic
+      let fp = mf;
+      if (mf > 0 && mf < env.length - 1) {
+        const a = env[mf - 1], b = env[mf], c = env[mf + 1], d = a - 2 * b + c;
+        if (d < 0) fp = mf + 0.5 * (a - c) / d;
+      }
+      const t = fp / fps + off;
+      sw += m; sk += m * k; st += m * t; skk += m * k * k; skt += m * k * t; cnt++;
+    }
+    if (cnt < 6) break;
+    const den = sw * skk - sk * sk;
+    if (Math.abs(den) < 1e-9) break;
+    const b = (sw * skt - sk * st) / den, a = (st - b * sk) / sw;
+    if (Math.abs(b - T) / T > 0.05) break;
+    T = b; t0 = a;
+  }
+  return { t0, T };
+}
+
+function makeBeats(t0, T, dur) {
+  const out = [];
+  for (let k = Math.ceil(-t0 / T - 1e-9); ; k++) {
+    const t = t0 + k * T;
+    if (t > dur + 1e-3) break;
+    if (t >= 0) out.push(t);
+  }
+  return out;
+}
+
+function strengthAt(arr, fps, off, t) {
+  const f = Math.round((t - off) * fps);
+  let m = 0;
+  for (let i = f - 2; i <= f + 2; i++) if (i >= 0 && i < arr.length && arr[i] > m) m = arr[i];
+  return m;
+}
+
+// Devine le "1" : premier temps fort de la musique, calé sur la position la plus marquée dans la mesure
+function guessOne(beats, A) {
+  if (!beats.length) return 0;
+  const st = beats.map(t => strengthAt(A.env, A.fps, A.off, t));
+  const lo = beats.map(t => strengthAt(A.low, A.fps, A.off, t));
+  const sorted = [...st].sort((a, b) => a - b);
+  const thr = 0.35 * sorted[Math.floor(sorted.length * 0.9)];
+  let first = st.findIndex(v => v > thr);
+  if (first < 0) first = 0;
+  const sc = [0, 0, 0, 0], cnt = [0, 0, 0, 0];
+  for (let k = first; k < beats.length; k++) { sc[k % 4] += lo[k]; cnt[k % 4]++; }
+  const avg = sc.map((v, o) => v / (cnt[o] || 1));
+  let best = first % 4, bv = avg[best];
+  for (let o = 0; o < 4; o++) if (avg[o] > bv * 1.15) { bv = avg[o]; best = o; }
+  let k1 = first;
+  while (k1 % 4 !== best) k1++;
+  return Math.min(k1, beats.length - 1);
+}
+
+function fitTaps(times) {
+  const n = times.length;
+  let sk = 0, st = 0, skk = 0, skt = 0;
+  for (let k = 0; k < n; k++) { sk += k; st += times[k]; skk += k * k; skt += k * times[k]; }
+  const T = (n * skt - sk * st) / (n * skk - sk * sk);
+  const t0 = (st - T * sk) / n;
+  return { t0, T };
+}
+
+function nearestIndex(arr, t) {
+  if (!arr.length) return 0;
+  let lo = 0, hi = arr.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m] < t) lo = m + 1; else hi = m; }
+  if (lo > 0 && Math.abs(arr[lo - 1] - t) < Math.abs(arr[lo] - t)) lo--;
+  return lo;
+}
+
+function gridStrength(arr, fps, off, t0, T, dur) {
+  let s = 0, c = 0;
+  for (let k = Math.ceil(-t0 / T); ; k++) { const t = t0 + k * T; if (t > dur) break; if (t < 0) continue; s += strengthAt(arr, fps, off, t); c++; }
+  return c ? s / c : 0;
+}
+function analyseSignal(x, sr, dur) {
+  const A = onsetEnvelope(x, sr);
+  const T0 = estimatePeriod(A.env, A.fps);
+  // Teste le tempo trouvé et ses multiples simples (×2, ÷2, ×3/2, ×4/3…) : garde la grille qui tombe le mieux sur les attaques.
+  // Indispensable pour les vidéos déjà ralenties, dont le tempo sort de la plage habituelle.
+  let best = null, bs = -1;
+  for (const m of [1, 0.75, 4 / 3, 2 / 3, 1.5, 0.5, 2]) {
+    const T = T0 / m, bpm = 60 / T;
+    if (bpm < 55 || bpm > 200) continue;
+    const f = fineTempo(A.env, A.fps, A.off, T);
+    const g = refineGrid(A.env, A.fps, A.off, f.t0, f.T, dur);
+    const s = gridStrength(A.env, A.fps, A.off, g.t0, g.T, dur);
+    if (s > bs * 1.04) { bs = s; best = g; }
+  }
+  // Si les basses tapent aussi au milieu de chaque temps, le vrai tempo est le double
+  for (let i = 0; i < 2 && 120 / best.T <= 160; i++) {
+    const on = gridStrength(A.low, A.fps, A.off, best.t0, best.T, dur);
+    const mid = gridStrength(A.low, A.fps, A.off, best.t0 + best.T / 2, best.T, dur);
+    if (mid < 0.6 * on) break;
+    best = refineGrid(A.env, A.fps, A.off, best.t0, best.T / 2, dur);
+  }
+  A.T = best.T; A.t0 = best.t0;
+  return A;
+}
+
+if (typeof module !== 'undefined') module.exports = { analyseSignal, makeBeats, guessOne, fitTaps, nearestIndex, refineGrid, phaseSearch, estimatePeriod, onsetEnvelope, setOff: v => { ONSET_OFF = v; } };
+
+// ---- Extraction de la piste audio d'un MP4 / MOV (y compris fragmenté) sans dépendre du navigateur ----
+// Renvoie { kind: 'aac'|'mp3'|'other'|'none', adts?: Uint8Array, asc?, frames?: [...] }
+function demuxAudio(buffer) {
+  const u8 = new Uint8Array(buffer), dv = new DataView(buffer), len = u8.length;
+  const fourcc = o => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  function boxes(start, end) {
+    const out = [];
+    let o = start;
+    while (o + 8 <= end) {
+      let size = dv.getUint32(o), hdr = 8;
+      const type = fourcc(o + 4);
+      if (size === 1) { size = Number(dv.getBigUint64(o + 8)); hdr = 16; }
+      else if (size === 0) size = end - o;
+      if (size < hdr || o + size > end) { if (size >= hdr) out.push({ type, start: o, body: o + hdr, end: end }); break; }
+      out.push({ type, start: o, body: o + hdr, end: o + size });
+      o += size;
+    }
+    return out;
+  }
+  const child = (b, t) => boxes(b.body, b.end).find(x => x.type === t);
+  const children = (b, t) => boxes(b.body, b.end).filter(x => x.type === t);
+  const path = (b, ...ts) => { for (const t of ts) { if (!b) return null; b = child(b, t); } return b; };
+
+  const top = boxes(0, len);
+  const moov = top.find(b => b.type === 'moov');
+  if (!moov) return { kind: 'none', reason: 'nomoov' };
+
+  // Piste son
+  let trak = null, tkId = 0;
+  for (const t of children(moov, 'trak')) {
+    const hdlr = path(t, 'mdia', 'hdlr');
+    if (hdlr && fourcc(hdlr.body + 8) === 'soun') { trak = t; break; }
+  }
+  if (!trak) return { kind: 'none', reason: 'notrack' };
+  const tkhd = child(trak, 'tkhd');
+  if (tkhd) tkId = dv.getUint32(tkhd.body + (u8[tkhd.body] === 1 ? 20 : 12));
+  const stbl = path(trak, 'mdia', 'minf', 'stbl');
+  const stsd = child(stbl, 'stsd');
+  const entryStart = stsd.body + 8;
+  const entryType = fourcc(entryStart + 4);
+  const entryEnd = entryStart + dv.getUint32(entryStart);
+
+  // Recherche de la boîte esds (directe ou dans 'wave' pour les .mov)
+  let asc = null, oti = 0;
+  for (let o = entryStart + 8; o < entryEnd - 4; o++) {
+    if (u8[o] === 0x65 && fourcc(o) === 'esds') {
+      const end = o - 4 + dv.getUint32(o - 4);
+      let p = o + 8;
+      const readLen = () => { let n = 0; for (let i = 0; i < 4; i++) { const b = u8[p++]; n = (n << 7) | (b & 0x7f); if (!(b & 0x80)) break; } return n; };
+      while (p < end) {
+        const tag = u8[p++], l = readLen();
+        if (tag === 0x03) { p += 2; const fl = u8[p++]; if (fl & 0x80) p += 2; if (fl & 0x40) p += 1 + u8[p]; if (fl & 0x20) p += 2; }
+        else if (tag === 0x04) { oti = u8[p]; p += 13; }
+        else if (tag === 0x05) { asc = u8.slice(p, p + l); break; }
+        else p += l;
+      }
+      break;
+    }
+  }
+
+  // Table des échantillons (fichier classique)
+  const frames = [];
+  const stsz = child(stbl, 'stsz'), stco = child(stbl, 'stco') || child(stbl, 'co64'), stsc = child(stbl, 'stsc');
+  const count = stsz ? dv.getUint32(stsz.body + 8) : 0;
+  if (count && stco && stsc) {
+    const fixed = dv.getUint32(stsz.body + 4);
+    const sizeOf = i => fixed || dv.getUint32(stsz.body + 12 + 4 * i);
+    const is64 = stco.type === 'co64';
+    const nChunks = dv.getUint32(stco.body + 4);
+    const chunkOff = i => is64 ? Number(dv.getBigUint64(stco.body + 8 + 8 * i)) : dv.getUint32(stco.body + 8 + 4 * i);
+    const nRuns = dv.getUint32(stsc.body + 4);
+    const runs = [];
+    for (let r = 0; r < nRuns; r++) runs.push([dv.getUint32(stsc.body + 8 + 12 * r), dv.getUint32(stsc.body + 12 + 12 * r)]);
+    let s = 0, r = 0;
+    for (let c = 1; c <= nChunks && s < count; c++) {
+      while (r + 1 < runs.length && runs[r + 1][0] <= c) r++;
+      let off = chunkOff(c - 1);
+      for (let k = 0; k < runs[r][1] && s < count; k++, s++) { const z = sizeOf(s); frames.push([off, z]); off += z; }
+    }
+  }
+
+  // MP4 fragmenté (moof / trun)
+  if (!frames.length) {
+    let defSize = 0;
+    const mvex = child(moov, 'mvex');
+    if (mvex) for (const trex of children(mvex, 'trex')) if (dv.getUint32(trex.body + 4) === tkId) defSize = dv.getUint32(trex.body + 16);
+    for (const moof of top.filter(b => b.type === 'moof')) {
+      for (const traf of children(moof, 'traf')) {
+        const tfhd = child(traf, 'tfhd'); if (!tfhd) continue;
+        const ff = dv.getUint32(tfhd.body) & 0xffffff;
+        if (dv.getUint32(tfhd.body + 4) !== tkId && tkId) continue;
+        let p = tfhd.body + 8, base = moof.start, dSize = defSize;
+        if (ff & 0x1) { base = Number(dv.getBigUint64(p)); p += 8; }
+        if (ff & 0x2) p += 4;
+        if (ff & 0x8) p += 4;
+        if (ff & 0x10) { dSize = dv.getUint32(p); p += 4; }
+        for (const trun of children(traf, 'trun')) {
+          const tf = dv.getUint32(trun.body) & 0xffffff, n = dv.getUint32(trun.body + 4);
+          let q = trun.body + 8, off = base;
+          if (tf & 0x1) { off = base + dv.getInt32(q); q += 4; }
+          if (tf & 0x4) q += 4;
+          for (let i = 0; i < n; i++) {
+            if (tf & 0x100) q += 4;
+            let z = dSize;
+            if (tf & 0x200) { z = dv.getUint32(q); q += 4; }
+            if (tf & 0x400) q += 4;
+            if (tf & 0x800) q += 4;
+            frames.push([off, z]); off += z;
+          }
+        }
+      }
+    }
+  }
+  if (!frames.length) return { kind: 'none', reason: 'nosamples' };
+
+  const isMp3 = oti === 0x69 || oti === 0x6b || entryType === '.mp3';
+  if (isMp3) {
+    const total = frames.reduce((s, f) => s + f[1], 0), out = new Uint8Array(total);
+    let o = 0; for (const [off, z] of frames) { out.set(u8.subarray(off, off + z), o); o += z; }
+    return { kind: 'mp3', data: out };
+  }
+  if (!asc || (oti && oti !== 0x40 && oti !== 0x66 && oti !== 0x67)) return { kind: 'other', entryType, frames, asc, u8 };
+
+  // AudioSpecificConfig -> paramètres ADTS
+  let bit = 0;
+  const rd = n => { let v = 0; for (let i = 0; i < n; i++) { v = (v << 1) | ((asc[bit >> 3] >> (7 - (bit & 7))) & 1); bit++; } return v; };
+  const FREQS = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+  let aot = rd(5); if (aot === 31) aot = 32 + rd(6);
+  let sfi = rd(4), freq = sfi === 15 ? rd(24) : FREQS[sfi];
+  const chan = rd(4);
+  if (aot === 5 || aot === 29) { let e = rd(4); if (e === 15) rd(24); aot = rd(5); if (aot === 31) aot = 32 + rd(6); }
+  if (sfi === 15) { let best = 0; FREQS.forEach((f, i) => { if (Math.abs(f - freq) < Math.abs(FREQS[best] - freq)) best = i; }); sfi = best; }
+  const profile = Math.min(3, Math.max(0, aot - 1));
+  const ch = chan || 2;
+  const total = frames.reduce((s, f) => s + f[1] + 7, 0), out = new Uint8Array(total);
+  let o = 0;
+  for (const [off, z] of frames) {
+    const L = z + 7;
+    out[o] = 0xff; out[o + 1] = 0xf1;
+    out[o + 2] = (profile << 6) | (sfi << 2) | ((ch >> 2) & 1);
+    out[o + 3] = ((ch & 3) << 6) | ((L >> 11) & 3);
+    out[o + 4] = (L >> 3) & 0xff;
+    out[o + 5] = ((L & 7) << 5) | 0x1f;
+    out[o + 6] = 0xfc;
+    out.set(u8.subarray(off, off + z), o + 7);
+    o += L;
+  }
+  return { kind: 'aac', data: out, asc, freq: FREQS[sfi], channels: ch, frames, u8 };
+}
+if (typeof module !== 'undefined') module.exports = { demuxAudio };
+
+</script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const video = $('#src'), cv = $('#stage'), g = cv.getContext('2d');
+const SPEEDS = [50, 60, 70, 80, 90, 100];
+const ACC = '#ff6a3d', INK = '#eef0f6', MUTED = '#959bb2', DIM = '#5c6178', BANDBG = '#0f1018';
+const DISPLAY = '"Bricolage Grotesque", system-ui, sans-serif';
+const BODY = '"IBM Plex Sans", system-ui, sans-serif';
+
+const S = {
+  loaded: false, ready: false, beats: [], T: 0.48, k1: 0, offset: 0, mirror: true, speed: 0.7,
+  loopOn: false, loopN: 1, card: null, exporting: false, stopAt: null, onStop: null, cancel: false,
+  A: null, dur: 0, name: 'choreo', tapping: false, taps: [], blob: null, ext: 'mp4', exSpeeds: [70], via: ''
+};
+// Output is 9:16 for portrait videos so phone galleries never crop it; the band sits under the feet.
+let W = 720, H = 1280, B = 144, VR = { x: 0, y: 0, w: 720, h: 1136 };
+
+function setupCanvas(vw, vh) {
+  if (!vw || !vh) { vw = 1080; vh = 1920; }
+  W = 720; B = 144;
+  if (vh >= vw) {
+    H = 1280;
+    const s = Math.min(W / vw, (H - B) / vh);
+    const w = Math.round(vw * s), h = Math.round(vh * s);
+    VR = { x: Math.round((W - w) / 2), y: H - B - h, w, h };
+  } else {
+    const h = Math.round(vh * W / vw / 2) * 2;
+    H = h + B; VR = { x: 0, y: 0, w: W, h };
+  }
+  cv.width = W; cv.height = H;
+}
+
+function demo() {
+  S.T = 60 / 125; S.beats = []; for (let t = 0.2; t < 40; t += S.T) S.beats.push(t);
+  S.k1 = 0; S.dur = 40;
+}
+
+function beatInfo(t) {
+  const b = S.beats;
+  if (!b.length || t < b[0] - 0.02 || t > b[b.length - 1] + 1.5 * S.T) return null;
+  let lo = 0, hi = b.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (b[m] <= t) lo = m; else hi = m - 1; }
+  const k = lo, rel = k - S.k1;
+  return { k, count: ((rel % 8) + 8) % 8 + 1, eight: rel >= 0 ? Math.floor(rel / 8) + 1 : 0, intro: rel < 0, dt: Math.max(0, t - b[k]) };
+}
+const rate = () => S.loaded ? video.playbackRate : S.speed;
+
+// ---------- Drawing ----------
+function txt(s, x, y, font, color, align = 'left', base = 'alphabetic') {
+  g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y);
+}
+function render(t) {
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  if (S.loaded && video.readyState >= 2) {
+    g.save();
+    if (S.mirror) { g.translate(2 * VR.x + VR.w, 0); g.scale(-1, 1); }
+    g.drawImage(video, VR.x, VR.y, VR.w, VR.h);
+    g.restore();
+    if (S.mirror) drawLR();
+  } else placeholder(S.loaded ? 'Loading video…' : '');
+  drawBand(beatInfo(t + S.offset / 1000));
+  if (S.card) drawCard(S.card);
+}
+function placeholder(label) {
+  const grd = g.createLinearGradient(0, VR.y, 0, VR.y + VR.h);
+  grd.addColorStop(0, '#1b1d2a'); grd.addColorStop(1, '#0c0d14');
+  g.fillStyle = grd; g.fillRect(VR.x, VR.y, VR.w, VR.h);
+  if (label) txt(label, W / 2, VR.y + VR.h * 0.45, `600 ${W * 0.048}px ${BODY}`, MUTED, 'center', 'middle');
+}
+function drawLR() {
+  const r = W * 0.036, m = W * 0.03, y = VR.y + VR.h - m - r;
+  [[VR.x + m + r, 'L'], [VR.x + VR.w - m - r, 'R']].forEach(([x, l]) => {
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,255,255,0.92)'; g.fill();
+    g.lineWidth = r * 0.14; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.stroke();
+    txt(l, x, y + r * 0.07, `800 ${r * 1.25}px ${DISPLAY}`, '#0f1018', 'center', 'middle');
+  });
+}
+function drawNumber(info, cx, cy, size) {
+  if (!info) return;
+  const pop = 1 + 0.3 * Math.max(0, 1 - info.dt / 0.16);
+  g.save(); g.translate(cx, cy); g.scale(pop, pop);
+  txt(String(info.count), 0, size * 0.04, `800 ${size}px ${DISPLAY}`, info.intro ? DIM : (info.count === 1 ? ACC : '#ffffff'), 'center', 'middle');
+  g.restore();
+}
+function drawBand(info) {
+  const y0 = H - B;
+  g.fillStyle = BANDBG; g.fillRect(0, y0, W, B);
+  const fa = (info && !info.intro && info.count === 1) ? 0.4 * Math.max(0, 1 - info.dt / 0.4) : 0;
+  if (fa) { g.fillStyle = `rgba(255,106,61,${fa})`; g.fillRect(0, y0, W, B); }
+  g.fillStyle = '#2e3144'; g.fillRect(0, y0, W, 2);
+  // content sits in the upper part of the band, clear of gallery controls at the very bottom
+  const cy = y0 + B * 0.44, pad = W * 0.05;
+  txt(info && info.intro ? 'INTRO' : '8-COUNT', pad, cy - B * 0.16, `600 ${B * 0.13}px ${BODY}`, MUTED);
+  txt(info && !info.intro ? '#' + info.eight : '–', pad, cy + B * 0.2, `800 ${B * 0.36}px ${DISPLAY}`, INK);
+  const x0 = W * 0.3, x1 = W * 0.68, r = Math.min(B * 0.06, (x1 - x0) / 18);
+  for (let i = 0; i < 8; i++) {
+    const cx = x0 + (x1 - x0) * (i / 7);
+    const cur = info && info.count === i + 1, past = info && i + 1 < info.count;
+    g.beginPath(); g.arc(cx, cy - B * 0.04, r * (cur ? 1.35 : 1), 0, Math.PI * 2);
+    if (cur) { g.fillStyle = info.intro ? DIM : (i === 0 ? ACC : INK); g.fill(); }
+    else if (past) { g.fillStyle = '#464b62'; g.fill(); }
+    else { g.strokeStyle = '#464b62'; g.lineWidth = Math.max(2, r * 0.3); g.stroke(); }
+  }
+  txt(Math.round(rate() * 100) + '%', (x0 + x1) / 2, cy + B * 0.2, `600 ${B * 0.13}px ${BODY}`, MUTED, 'center');
+  drawNumber(info, W - pad - W * 0.09, cy, B * 0.72);
+}
+function drawCard(label) {
+  g.fillStyle = 'rgba(10,10,16,0.8)'; g.fillRect(0, 0, W, H);
+  txt('SPEED', W / 2, H * 0.42, `600 ${W * 0.05}px ${BODY}`, MUTED, 'center', 'middle');
+  if (label) txt(label, W / 2, H * 0.52, `800 ${W * 0.22}px ${DISPLAY}`, ACC, 'center', 'middle');
+}
+
+// ---------- Main loop ----------
+let lastUI = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const t = S.loaded ? video.currentTime : (now / 1000) % 38;
+  checkTime(t);
+  render(t);
+  if (now - lastUI > 120) { lastUI = now; updateUI(t); }
+}
+function checkTime(t) {
+  if (!S.loaded || video.paused) return;
+  if (S.exporting) {
+    if (S.stopAt != null && t >= S.stopAt) { video.pause(); if (S.onStop) S.onStop(); }
+  } else if (S.loopOn) {
+    const r = eightRange(S.loopN);
+    if (r && (t >= r[1] || t < r[0] - 0.5)) video.currentTime = r[0];
+  }
+}
+video.addEventListener('timeupdate', () => checkTime(video.currentTime));
+video.addEventListener('resize', () => { if (S.loaded && !S.exporting) setupCanvas(video.videoWidth, video.videoHeight); });
+
+function fmt(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+function updateUI(t) {
+  if (!S.loaded) return;
+  $('#time').textContent = fmt(t);
+  if (!scrubbing) $('#scrub').value = Math.round(t / (S.dur || 1) * 1000);
+  const info = beatInfo(t + S.offset / 1000);
+  const cur = info && !info.intro ? info.eight : 0;
+  document.querySelectorAll('#eights .chip').forEach(c => c.classList.toggle('now', +c.dataset.n === cur));
+  if (S.exporting) exportProgress(t);
+}
+let toastTimer = 0;
+function toast(s, ms = 1500) {
+  const el = $('#toast'); el.textContent = s; el.hidden = false; el.style.opacity = 1;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.opacity = 0; setTimeout(() => { el.hidden = true; }, 260); }, ms);
+}
+function message(s, withListen, withTap) {
+  $('#msg').hidden = !s; $('#msgText').textContent = s || ''; $('#listen').hidden = !withListen; $('#tapFallback').hidden = !(withTap || withListen);
+}
+function showBpm() {
+  const v = S.beats.length && S.loaded ? Math.round(60 / S.T) + ' BPM' : '— BPM';
+  $('#bpm').textContent = v; $('#bpm2').textContent = '· ' + v;
+}
+
+// ---------- 8-counts ----------
+const nEights = () => S.beats.length ? Math.ceil((S.beats.length - S.k1) / 8) : 0;
+function eightRange(n) {
+  const i = S.k1 + 8 * (n - 1);
+  if (i < 0 || i >= S.beats.length) return null;
+  const start = Math.max(0, S.beats[i] - 0.12);
+  const end = S.beats[i + 8] !== undefined ? S.beats[i + 8] - 0.04 : S.dur;
+  return [start, end];
+}
+function refreshEights() {
+  const n = S.loaded ? nEights() : 0;
+  if (S.loopN > n) S.loopN = Math.max(1, n);
+  const box = $('#eights'); box.innerHTML = '';
+  for (let i = 1; i <= n; i++) {
+    const c = document.createElement('button');
+    c.className = 'chip' + (S.loopOn && i === S.loopN ? ' looping' : '');
+    c.textContent = '#' + i; c.dataset.n = i;
+    c.setAttribute('aria-pressed', String(i === S.loopN));
+    c.setAttribute('aria-label', '8-count ' + i);
+    c.disabled = S.exporting;
+    c.onclick = () => { S.loopN = i; const r = eightRange(i); if (r) video.currentTime = r[0]; refreshEights(); };
+    box.appendChild(c);
+  }
+  const sel = box.querySelector('[aria-pressed="true"]');
+  if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('#loop').setAttribute('aria-pressed', String(S.loopOn));
+  showBpm();
+}
+
+// ---------- Loading and analysis ----------
+async function loadFile(file) {
+  if (!file || S.exporting) return;
+  video.pause();
+  if (S.url) URL.revokeObjectURL(S.url);
+  S.url = URL.createObjectURL(file);
+  S.name = (file.name || 'choreo').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'choreo';
+  S.loaded = false; S.beats = []; S.loopOn = false; S.via = '';
+  message(''); refreshEights();
+  video.src = S.url;
+  try {
+    await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = () => rej(new Error('video')); });
+  } catch (e) { message('This video can’t be played here. Try an MP4.'); return; }
+  S.dur = video.duration; S.loaded = true; $('#empty').hidden = true;
+  setupCanvas(video.videoWidth, video.videoHeight);
+  // show the first frame right away (iPhone only decodes a frame after a play)
+  try { video.muted = true; await video.play(); video.pause(); } catch (e) {}
+  video.muted = false;
+  await seek(0);
+  applyRate(); enableAll();
+  toast('Finding the beat…', 4000);
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const res = await getAudio(file);
+    S.via = res.via;
+    useSamples(res.x, res.sr);
+    toast(Math.round(60 / S.T) + ' BPM');
+    guide(2);
+  } catch (e) {
+    S.beats = []; S.A = null; refreshEights(); $('#toast').hidden = true;
+    if (e && e.code === 'noaudio') message('No audio track.', false, true);
+    else if (e && e.code === 'silent') message('The audio is silent.', false, true);
+    else message('Can’t read this audio directly.', true);
+  }
+  $('#via').textContent = S.via ? ' Audio: ' + S.via + '.' : '';
+  enableAll();
+}
+function useSamples(x, sr) {
+  let rms = 0; for (let i = 0; i < x.length; i += 7) rms += x[i] * x[i];
+  if (Math.sqrt(rms / (x.length / 7)) < 3e-4) throw { code: 'silent' };
+  const f = Math.max(1, Math.round(sr / 22050));
+  if (f > 1) { const n = Math.floor(x.length / f), y = new Float32Array(n); for (let i = 0; i < n; i++) { let a = 0; for (let j = 0; j < f; j++) a += x[i * f + j]; y[i] = a / f; } x = y; sr = sr / f; }
+  S.A = analyseSignal(x, sr, S.dur);
+  setGrid(S.A.t0, S.A.T);
+  S.k1 = guessOne(S.beats, S.A);
+  refreshEights();
+}
+function mono(ab) {
+  const n = ab.length, x = new Float32Array(n), nc = ab.numberOfChannels;
+  for (let c = 0; c < nc; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / nc; }
+  return { x, sr: ab.sampleRate };
+}
+function decodeBytes(arrbuf) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ac = new OAC(1, 22050, 22050);
+  return new Promise((res, rej) => { const p = ac.decodeAudioData(arrbuf, res, rej); if (p && p.catch) p.catch(rej); });
+}
+async function webcodecsDecode(dm) {
+  const pcm = []; let sr = dm.freq, err = null;
+  const dec = new AudioDecoder({
+    output: d => { sr = d.sampleRate; const a = new Float32Array(d.numberOfFrames), nc = d.numberOfChannels, tmp = new Float32Array(d.numberOfFrames);
+      for (let c = 0; c < nc; c++) { d.copyTo(tmp, { planeIndex: c, format: 'f32-planar' }); for (let i = 0; i < a.length; i++) a[i] += tmp[i] / nc; }
+      pcm.push(a); d.close(); },
+    error: e => { err = e; }
+  });
+  const cfg = { codec: 'mp4a.40.2', sampleRate: dm.freq, numberOfChannels: dm.channels, description: dm.asc };
+  const sup = await AudioDecoder.isConfigSupported(cfg);
+  if (!sup.supported) throw new Error('unsupported');
+  dec.configure(cfg);
+  dm.frames.forEach(([off, z], i) => dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round(i * 1024 / dm.freq * 1e6), data: dm.u8.subarray(off, off + z) })));
+  await dec.flush(); dec.close();
+  if (err || !pcm.length) throw err || new Error('empty');
+  const n = pcm.reduce((s, a) => s + a.length, 0), x = new Float32Array(n);
+  let o = 0; for (const a of pcm) { x.set(a, o); o += a.length; }
+  return { x, sr };
+}
+// Browser decoder first, then our own track extraction, then WebCodecs
+async function getAudio(file) {
+  const buf = await file.arrayBuffer();
+  const force = window.__forceFallback || 0;
+  if (force < 1) { try { return Object.assign(mono(await decodeBytes(buf.slice(0))), { via: 'browser' }); } catch (e) {} }
+  let dm = null;
+  try { dm = demuxAudio(buf); } catch (e) {}
+  if (dm && dm.kind === 'none' && dm.reason === 'notrack') throw { code: 'noaudio' };
+  if (force < 2 && dm && dm.data) { try { return Object.assign(mono(await decodeBytes(dm.data.buffer.slice(dm.data.byteOffset, dm.data.byteOffset + dm.data.byteLength))), { via: 'extracted track' }); } catch (e) {} }
+  if (force < 3 && dm && dm.kind === 'aac' && window.AudioDecoder) { try { return Object.assign(await webcodecsDecode(dm), { via: 'WebCodecs' }); } catch (e) {} }
+  throw { code: 'nodecode' };
+}
+// Last resort: capture the sound during one full play at 100%
+let listening = null;
+async function listenAnalyse() {
+  ensureAudio();
+  if (!AC || !SRC) { message('Audio can’t be captured here.', false, true); return; }
+  S.loopOn = false; refreshEights();
+  video.pause(); await seek(0); applyRate(1);
+  const sp = AC.createScriptProcessor(4096, 1, 1), sink = AC.createGain(); sink.gain.value = 0;
+  const chunks = [], marks = []; let n = 0;
+  sp.onaudioprocess = e => {
+    if (video.paused || video.seeking) return;
+    const d = e.inputBuffer.getChannelData(0);
+    marks.push(video.currentTime - (n + d.length) / AC.sampleRate);
+    chunks.push(new Float32Array(d)); n += d.length;
+  };
+  SRC.connect(sp); sp.connect(sink); sink.connect(AC.destination);
+  listening = true;
+  const finish = () => {
+    if (!listening) return; listening = null;
+    try { SRC.disconnect(sp); sp.disconnect(); } catch (e) {}
+    video.removeEventListener('ended', finish); video.removeEventListener('pause', finish);
+    applyRate();
+    if (n < AC.sampleRate * 6) { message('Too short. Let the video play to the end.', true); return; }
+    const x = new Float32Array(n); let o = 0; for (const c of chunks) { x.set(c, o); o += c.length; }
+    const m = marks.slice(2).sort((a, b) => a - b), start = m.length ? m[m.length >> 1] : 0;
+    try {
+      useSamples(x, AC.sampleRate);
+      S.A.off += start; S.A.t0 += start;
+      setGrid(S.A.t0, S.A.T); S.k1 = guessOne(S.beats, S.A);
+      S.via = 'listening'; $('#via').textContent = ' Audio: listening.'; refreshEights();
+      message(''); toast('Beat found', 1500); guide(2);
+    } catch (e) { message('No beat found.', false, true); }
+    enableAll();
+  };
+  video.addEventListener('ended', finish); video.addEventListener('pause', finish);
+  message('Listening… let the video play to the end.');
+  video.play().catch(finish);
+}
+function setGrid(t0, T) { S.T = T; S.beats = makeBeats(t0, T, S.dur); }
+function changeTempo(f) {
+  if (!S.beats.length) return;
+  const oneT = S.beats[S.k1];
+  let T = S.T * f, t0 = oneT;
+  if (S.A) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); T = g2.T; t0 = g2.t0; }
+  setGrid(t0, T);
+  S.k1 = nearestIndex(S.beats, oneT);
+  refreshEights(); toast(Math.round(60 / S.T) + ' BPM');
+}
+
+// ---------- The 1 ----------
+function showOne(msg) {
+  refreshEights();
+  if (video.paused) video.currentTime = S.beats[S.k1] + 0.005;
+  toast(msg + ' · ' + fmt(S.beats[S.k1]));
+  if (G.step === 2) setTimeout(() => guide(3), 1300);
+}
+$('#one').onclick = () => {
+  if (!S.beats.length) return;
+  S.k1 = nearestIndex(S.beats, video.currentTime + S.offset / 1000 - (video.paused ? 0 : 0.04));
+  showOne('1 set');
+};
+$('#prevBeat').onclick = () => { if (S.k1 > 0) { S.k1--; showOne('1 moved earlier'); } };
+$('#nextBeat').onclick = () => { if (S.k1 < S.beats.length - 1) { S.k1++; showOne('1 moved later'); } };
+
+// ---------- Playback ----------
+let AC = null, recDest = null, SRC = null;
+function ensureAudio() {
+  try {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      SRC = AC.createMediaElementSource(video);
+      SRC.connect(AC.destination);
+      recDest = AC.createMediaStreamDestination();
+      SRC.connect(recDest);
+    }
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) {}
+}
+function applyRate(r) {
+  video.preservesPitch = true; video.mozPreservesPitch = true; video.webkitPreservesPitch = true;
+  video.playbackRate = r || S.speed;
+}
+function setPlayIcon() {
+  const p = !video.paused;
+  $('#icoPlay').style.display = p ? 'none' : ''; $('#icoPause').style.display = p ? '' : 'none';
+  $('#play').setAttribute('aria-label', p ? 'Pause' : 'Play');
+}
+video.addEventListener('play', setPlayIcon); video.addEventListener('pause', setPlayIcon);
+video.addEventListener('ended', () => { if (S.loopOn && !S.exporting) { const r = eightRange(S.loopN); if (r) { video.currentTime = r[0]; video.play(); } } });
+$('#play').onclick = () => {
+  if (!S.loaded || S.exporting) return;
+  ensureAudio(); applyRate();
+  if (video.paused) video.play().catch(() => {}); else video.pause();
+};
+let scrubbing = false;
+const scrub = $('#scrub');
+scrub.addEventListener('input', () => { scrubbing = true; video.currentTime = scrub.value / 1000 * S.dur; });
+scrub.addEventListener('change', () => { scrubbing = false; });
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); $('#play').click(); }
+});
+
+function buildSpeeds() {
+  const box = $('#speeds'); box.innerHTML = '';
+  SPEEDS.forEach(p => {
+    const c = document.createElement('button'); c.textContent = p + '%';
+    c.setAttribute('aria-pressed', String(Math.round(S.speed * 100) === p));
+    c.disabled = S.exporting;
+    c.onclick = () => { S.speed = p / 100; if (!S.exporting) applyRate(); buildSpeeds(); };
+    box.appendChild(c);
+  });
+}
+
+$('#mirror').onclick = () => { S.mirror = !S.mirror; $('#mirror').setAttribute('aria-pressed', String(S.mirror)); toast(S.mirror ? 'Mirror on' : 'Mirror off', 900); };
+$('#loop').onclick = () => {
+  S.loopOn = !S.loopOn; refreshEights();
+  toast(S.loopOn ? 'Looping 8-count #' + S.loopN : 'Loop off', 1000);
+  if (S.loopOn) { const r = eightRange(S.loopN); if (r) video.currentTime = r[0]; ensureAudio(); applyRate(); video.play().catch(() => {}); }
+};
+
+// ---------- Sheets ----------
+function openSheet(id, back) { $(id).hidden = false; $(back).hidden = false; }
+function closeSheets() { if (S.exporting) return; ['#settings', '#setBack', '#exportSheet'].forEach(s => $(s).hidden = true); }
+$('#bpm').onclick = () => openSheet('#settings', '#setBack');
+$('#tapFallback').onclick = () => { openSheet('#settings', '#setBack'); if (!S.tapping) $('#tapMode').click(); };
+$('#openExport').onclick = () => { if (S.exporting || !S.loaded) return; video.pause(); if (G.step) guide(0, true); doExport(); };
+document.querySelectorAll('.close, .backdrop').forEach(el => el.onclick = closeSheets);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+
+$('#offset').oninput = e => { S.offset = +e.target.value; $('#offsetVal').textContent = (S.offset > 0 ? '+' : '') + S.offset + ' ms'; };
+$('#half').onclick = () => changeTempo(2);
+$('#double').onclick = () => changeTempo(0.5);
+$('#tapMode').onclick = () => {
+  if (!S.tapping) {
+    S.tapping = true; S.taps = [];
+    $('#tap').hidden = false; $('#tapMode').textContent = 'Done';
+    $('#tapInfo').textContent = '0 taps';
+    ensureAudio(); applyRate(); if (video.paused) video.play().catch(() => {});
+  } else {
+    S.tapping = false; $('#tap').hidden = true; $('#tapMode').textContent = 'Start tapping';
+    if (S.taps.length < 8) { $('#tapInfo').textContent = 'At least 8 taps needed.'; return; }
+    let { t0, T } = fitTaps(S.taps);
+    if (S.A) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); if (Math.abs(g2.T - T) / T < 0.03) { T = g2.T; t0 = g2.t0; } }
+    setGrid(t0, T);
+    S.k1 = nearestIndex(S.beats, S.taps[0]);
+    message(''); refreshEights(); enableAll();
+    $('#tapInfo').textContent = Math.round(60 / T) + ' BPM · 1 on your first tap';
+    guide(3);
+  }
+};
+$('#tap').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (!S.tapping) return;
+  S.taps.push(video.currentTime);
+  $('#tapInfo').textContent = S.taps.length + ' taps' + (S.taps.length >= 8 ? ' · press Done' : '');
+});
+
+// ---------- Export ----------
+function pickMime() {
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+  const c = ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs="vp9,opus"', 'video/webm;codecs="vp8,opus"', 'video/webm'];
+  return c.find(m => MediaRecorder.isTypeSupported(m)) || '';
+}
+function exportRange() { return [0, S.dur]; }
+function seek(t) {
+  return new Promise(res => {
+    if (Math.abs(video.currentTime - t) < 0.005 && video.readyState >= 2) return res();
+    const done = () => { clearTimeout(to); res(); };
+    const to = setTimeout(done, 3000);
+    video.addEventListener('seeked', done, { once: true });
+    video.currentTime = t;
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function playUntil(te) {
+  return new Promise(res => {
+    let finished = false;
+    const fin = () => { if (finished) return; finished = true; S.stopAt = null; S.onStop = null; video.removeEventListener('ended', fin); res(); };
+    S.stopAt = te; S.onStop = fin;
+    video.addEventListener('ended', fin);
+    video.play().catch(fin);
+  });
+}
+let EX = null;
+function exportProgress(t) {
+  if (!EX) return;
+  let done = EX.done;
+  if (EX.phase === 'play') done += Math.max(0, t - EX.ts) / EX.rate;
+  const p = Math.min(1, done / EX.total);
+  $('#barFill').style.width = (p * 100).toFixed(1) + '%';
+  $('#exText').textContent = `${Math.round(p * 100)}% · keep the screen on`;
+}
+async function doExport() {
+  const speeds = [Math.round(S.speed * 100)];
+  if (!speeds.length || !S.loaded) return;
+  $('#exportSheet').hidden = false;
+  if (!window.MediaRecorder || !cv.captureStream) { $('#exTitle').textContent = 'Can’t export'; $('#exProg').hidden = true; $('#result').hidden = true; $('#exClose').hidden = false; $('#saveMsg').textContent = ''; $('#exTitle').textContent = 'This browser can’t record video'; return; }
+  ensureAudio();
+  const mime = pickMime();
+  const [ts, te] = exportRange();
+  const cards = speeds.length > 1;
+  S.exporting = true; S.cancel = false; S.loopOn = false; enableAll();
+  $('#exTitle').textContent = 'Exporting at ' + speeds[0] + '%…'; $('#exClose').hidden = true; $('#result').hidden = true; $('#exProg').hidden = false; $('#saveMsg').textContent = ''; $('#barFill').style.width = '0';
+  let wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  const tracks = [...cv.captureStream(30).getVideoTracks()];
+  if (recDest) tracks.push(...recDest.stream.getAudioTracks());
+  const opts = { videoBitsPerSecond: 6000000, audioBitsPerSecond: 160000 };
+  if (mime) opts.mimeType = mime;
+  let rec;
+  try { rec = new MediaRecorder(new MediaStream(tracks), opts); } catch (e) { rec = new MediaRecorder(new MediaStream(tracks)); }
+  const chunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped = new Promise(r => { rec.onstop = r; });
+  EX = { total: speeds.reduce((s, p) => s + (te - ts) / (p / 100) + (cards ? 1.2 : 0), 0), done: 0, i: 0, n: speeds.length, rate: speeds[0] / 100, ts, phase: 'seek' };
+  video.pause();
+  await seek(ts);
+  rec.start(500);
+  for (let i = 0; i < speeds.length && !S.cancel; i++) {
+    const r = speeds[i] / 100;
+    EX.i = i; EX.rate = r; EX.phase = 'seek';
+    if (i > 0) { try { rec.pause(); } catch (e) {} await seek(ts); try { rec.resume(); } catch (e) {} }
+    applyRate(r);
+    if (cards) { EX.phase = 'card'; S.card = speeds[i] + '%'; await sleep(1200); S.card = null; EX.done += 1.2; }
+    if (S.cancel) break;
+    EX.phase = 'play';
+    await playUntil(te);
+    EX.done += (te - ts) / r; EX.phase = 'seek';
+  }
+  video.pause();
+  await sleep(200);
+  rec.stop(); await stopped;
+  tracks.forEach(tr => { if (tr.kind === 'video') tr.stop(); });
+  try { wake && wake.release(); } catch (e) {}
+  S.exporting = false; EX = null; S.card = null; applyRate(); enableAll();
+  $('#exProg').hidden = true; $('#exClose').hidden = false;
+  if (S.cancel) { $('#exportSheet').hidden = true; return; }
+  const type = rec.mimeType || mime || 'video/webm';
+  S.blob = new Blob(chunks, { type });
+  S.ext = /mp4/.test(type) ? 'mp4' : 'webm';
+  S.fileName = `${S.name}_shuffle_${speeds.join('-')}.${S.ext}`;
+  $('#exTitle').textContent = 'Video ready'; $('#result').hidden = false;
+  $('#saveMsg').textContent = `${(S.blob.size / 1048576).toFixed(1)} MB · ${S.ext.toUpperCase()}` + (recDest ? '' : ' · no sound on this browser');
+}
+$('#listen').onclick = listenAnalyse;
+$('#exClose').onclick = () => { $('#exportSheet').hidden = true; };
+$('#cancel').onclick = () => { S.cancel = true; video.pause(); if (S.onStop) S.onStop(); };
+
+// Saving goes through Claude when hosted there, else a normal download
+let DL = null;
+try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }).catch(() => {}); } catch (e) {}
+$('#save').onclick = async () => {
+  if (!S.blob) return;
+  const msg = $('#saveMsg');
+  if (DL) {
+    try { await DL.save({ filename: S.fileName, data: S.blob }); msg.textContent = 'Saved.'; return; }
+    catch (e) {
+      if (e && e.code === 'declined') { msg.textContent = 'Cancelled.'; return; }
+      if (e && e.code === 'rate_limited') { msg.textContent = 'A save prompt is already open.'; return; }
+    }
+  }
+  // iPhone / iPad: the share sheet offers “Save Video” straight to Photos
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios && navigator.canShare) {
+    const file = new File([S.blob], S.fileName, { type: S.ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); msg.textContent = 'Done.'; return; }
+      catch (e) { if (e && e.name === 'AbortError') { msg.textContent = 'Cancelled.'; return; } }
+    }
+  }
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(S.blob); a.download = S.fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    msg.textContent = 'Download started.';
+  } catch (e) { msg.textContent = 'Saving isn’t possible in this browser.'; }
+};
+
+// ---------- Step-by-step guide (shown until finished or skipped) ----------
+const G = { step: 0 };
+let guideDone = false;
+try { guideDone = localStorage.getItem('sc8-guide') === 'done'; } catch (e) {}
+const STEPS = {
+  2: { targets: ['#play', '#one'], k: 'Step 2 of 3', t: 'Find the 1', p: 'Press play, then tap Set 1 on the dancer’s first step.' },
+  3: { targets: ['#openExport'], k: 'Step 3 of 3', t: 'Export', p: 'Pick your speeds and save the video to your gallery.' }
+};
+function guide(step, finish) {
+  document.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
+  const c = $('#coach');
+  if (finish || guideDone || !step || !STEPS[step] || !S.beats.length) {
+    c.hidden = true;
+    if (finish && G.step) { guideDone = true; try { localStorage.setItem('sc8-guide', 'done'); } catch (e) {} }
+    G.step = 0; return;
+  }
+  if (step < G.step) return;
+  G.step = step;
+  const st = STEPS[step];
+  $('#coachK').textContent = st.k; $('#coachT').textContent = st.t; $('#coachP').textContent = st.p;
+  $('#coachNext').textContent = step === 3 ? 'Done' : 'Next';
+  st.targets.forEach(t => $(t).classList.add('pulse'));
+  c.hidden = step === 3;
+}
+$('#coachNext').onclick = () => G.step === 3 ? guide(0, true) : guide(3);
+$('#coachSkip').onclick = () => guide(0, true);
+
+function enableAll() {
+  const on = S.loaded && !S.exporting, beats = on && S.beats.length > 0;
+  ['#play', '#scrub', '#bpm', '#mirror'].forEach(s => $(s).disabled = !on);
+  ['#one', '#prevBeat', '#nextBeat', '#loop', '#openExport'].forEach(s => $(s).disabled = !beats);
+  $('#openExport').disabled = !on;
+  $('#file').disabled = S.exporting;
+  ['#half', '#double'].forEach(s => $(s).disabled = !beats);
+  buildSpeeds(); refreshEights();
+}
+
+$('#file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+document.querySelectorAll('label[for=file]').forEach(l => l.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } }));
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+demo(); setupCanvas(1080, 1920); buildSpeeds(); refreshEights();
+$('#mirror').disabled = false;
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
