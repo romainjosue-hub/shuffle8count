@@ -75,7 +75,6 @@ canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; transition: opacity 0.22s ease-out; }
 .loading.out { opacity: 0; }
-.loading canvas { width: 66px; height: 84px; margin-bottom: 4px; }
 .empty .ver { position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 11px; color: var(--label3); font-variant-numeric: tabular-nums; }
 .loading span { font-size: 15px; color: var(--label2); }
 .loading .bar { width: 160px; }
@@ -182,7 +181,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
       <button id="coachSkip">Skip</button>
       <span id="coachT" hidden></span><button id="coachNext" hidden></button>
     </div>
-    <div id="loading" class="loading" hidden><canvas id="dancer" width="132" height="168"></canvas><span>Finding the beat…</span><div class="bar"><i id="loadFill"></i></div></div>
+    <div id="loading" class="loading" hidden><span>Finding the beat…</span><div class="bar"><i id="loadFill"></i></div></div>
     <div id="toast" class="hud" hidden></div>
     <div id="empty" class="empty">
       <svg class="mark" id="homeMark" viewBox="0 0 64 64" aria-hidden="true"></svg>
@@ -894,7 +893,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -913,43 +912,9 @@ function tickHome(t) {
   if (k === homeK) return; homeK = k;
   homeDots.forEach((c, i) => { const on = i === k; c.setAttribute('r', on ? 5.5 : 4); c.setAttribute('fill', on ? '#ff9f0a' : 'rgba(255,255,255,0.85)'); });
 }
-// Petit danseur (running man) pendant « Finding the beat »
-const DC = $('#dancer'), dg = DC.getContext('2d');
-function tickDancer(now) {
-  if (!LD.on) return;
-  const W2 = DC.width, H2 = DC.height, u = H2 / 1.35, ox = W2 / 2, oy = H2 - 8;
-  const P = (x, y) => [ox + x * u, oy + y * u];
-  const beat = now / 1000 / 0.5, p = beat % 1;
-  dg.clearRect(0, 0, W2, H2);
-  dg.strokeStyle = '#fff'; dg.fillStyle = '#fff'; dg.lineCap = 'round'; dg.lineJoin = 'round'; dg.lineWidth = 0.065 * u;
-  const hip = [0, -0.52 + 0.035 * Math.cos(2 * Math.PI * p)], L = 0.28;
-  // pied : glisse en arrière au sol pendant 1 temps, puis remonte genou haut et revient devant
-  const foot = q => q < 1 ? [0.14 - 0.36 * q, 0] : [-0.22 + 0.36 * (q - 1), -0.34 * Math.sin(Math.PI * (q - 1))];
-  const leg = (q, alpha) => {
-    const f = foot(q), dx = f[0] - hip[0], dy = f[1] - hip[1], d = Math.min(Math.hypot(dx, dy), 2 * L - 1e-3);
-    const h = Math.sqrt(Math.max(0, L * L - d * d / 4)), n = Math.hypot(dx, dy) || 1;
-    let px = -dy / n, py = dx / n; if (px < 0) { px = -px; py = -py; } // genou vers l'avant
-    const kx = hip[0] + dx / 2 + px * h, ky = hip[1] + dy / 2 + py * h;
-    dg.globalAlpha = alpha; dg.beginPath(); dg.moveTo(...P(...hip)); dg.lineTo(...P(kx, ky)); dg.lineTo(...P(...f)); dg.stroke();
-  };
-  const q = beat % 2;
-  leg((q + 1) % 2, 0.55); leg(q, 1);
-  dg.globalAlpha = 1;
-  const sh = [0.03, hip[1] - 0.42];
-  dg.beginPath(); dg.moveTo(...P(...hip)); dg.lineTo(...P(...sh)); dg.stroke();
-  dg.beginPath(); dg.arc(...P(sh[0] + 0.02, sh[1] - 0.14), 0.085 * u, 0, Math.PI * 2); dg.fill();
-  const arm = (s, alpha) => {
-    const a = 0.9 * s; const el = [sh[0] + 0.2 * Math.sin(a), sh[1] + 0.2 * Math.cos(a)];
-    const hd = [el[0] + 0.17 * Math.sin(a + 1.6), el[1] + 0.17 * Math.cos(a + 1.6)];
-    dg.globalAlpha = alpha; dg.beginPath(); dg.moveTo(...P(...sh)); dg.lineTo(...P(...el)); dg.lineTo(...P(...hd)); dg.stroke();
-  };
-  const sw = Math.cos(Math.PI * q);
-  arm(-sw, 0.55); arm(sw, 1);
-  dg.globalAlpha = 1;
-}
 function frame(now) {
   requestAnimationFrame(frame);
-  tickLoading(); tickDancer(now);
+  tickLoading();
   const t = S.loaded ? shownTime(now) : (now / 1000) % 38;
   if (!S.loaded) tickHome(t);
   checkTime(t);
@@ -1030,7 +995,7 @@ async function loadFile(file) {
   if (S.url) URL.revokeObjectURL(S.url);
   S.url = URL.createObjectURL(file); S.file = file; S.pcm = null; S.exFrame = null;
   S.name = (file.name || 'choreo').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'choreo';
-  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null; S.manual = false; S.G0 = null;
+  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null; S.manual = false;
   loadMB().catch(() => {}); // préchargé pour l'analyse et l'export
   message(''); refreshEights();
   video.src = S.url;
@@ -1336,8 +1301,7 @@ function changeTempo(f) {
   if (!S.beats.length) return;
   const oneT = S.beats[S.k1];
   let T = S.T * f, t0 = oneT;
-  S.manual = false; S.G0 = null;
-  if (S.A) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); T = g2.T; t0 = g2.t0; }
+  if (S.A && !S.manual) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); T = g2.T; t0 = g2.t0; }
   setGrid(t0, T);
   S.k1 = nearestIndex(S.beats, oneT);
   refreshEights(); toast(Math.round(60 / S.T) + ' BPM');
@@ -1350,16 +1314,15 @@ function showOne(msg, stay) {
   toast(msg + ' · ' + fmt(S.beats[S.k1]));
   if (G.step === 2) setTimeout(() => guide(3), 1300);
 }
+$('#one').addEventListener('pointerdown', e => { S.oneDown = e.timeStamp || performance.now(); });
 $('#one').onclick = () => {
   if (!S.beats.length || S.busy || S.exporting) return;
-  // Le 1 va sur le temps de la musique le plus proche du toucher (la musique est précise à quelques ms,
-  // une image ne l'est qu'à 33 ms) et la vidéo ne bouge pas. Si le toucher tombe loin de tout temps
-  // (plus d'un tiers de temps), c'est la grille qui est fausse : à l'arrêt, le 1 se pose alors sur l'image.
-  if (S.manual && S.G0) { setGrid(S.G0[0], S.G0[1]); S.manual = false; }
-  const t = (video.paused ? video.currentTime : shownTime() - 0.04) + S.offset / 1000;
-  const k = nearestIndex(S.beats, t);
-  if (!video.paused || Math.abs(S.beats[k] - t) <= S.T / 3) S.k1 = k;
-  else { S.G0 = [S.beats[0], S.T]; setGrid(t, S.T); S.k1 = nearestIndex(S.beats, t); S.manual = true; }
+  // Le 1 se pose au moment exact du toucher (Romain sait mieux que l'analyse où est le temps : contretemps forts…).
+  // Le tempo trouvé est gardé, toute la grille se cale sur le toucher. En pause : sur l'image affichée.
+  // En lecture : l'instant du doigt posé (pointerdown), pas du doigt levé.
+  const t = (video.paused ? video.currentTime : shownTime(S.oneDown || performance.now())) + S.offset / 1000;
+  S.oneDown = 0;
+  setGrid(t, S.T); S.k1 = nearestIndex(S.beats, t); S.manual = true;
   showOne('1 set', true);
 };
 $('#prevBeat').onclick = () => { if (S.k1 > 0) { S.k1--; showOne('1 moved earlier'); } };

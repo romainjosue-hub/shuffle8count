@@ -17,14 +17,14 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.8, 3 déc. 2026)
+## Fonctionnement actuel (v2.9, 3 déc. 2026)
 - Numéro de version : `APP_VERSION` dans `src/page.src.html`, affiché en petit en bas de l'accueil. L'incrémenter à chaque publication.
-- Accueil : le point orange du logo suit le compte du bandeau de démo (`tickHome`). Chargement : petit danseur « running man » dessiné en canvas (`tickDancer`).
+- Accueil : le point orange du logo suit le compte du bandeau de démo (`tickHome`).
 - Chiffre du compte : éclat sur le temps (agrandi + opaque) puis s'estompe vers 35 % en ~0,2 s de temps réel (`beatGlow`), pour voir où tombe le temps même à 56 BPM.
 - Lecture : `<video>` caché, rendu dans un `<canvas>` 720×1280 (vidéo + bandeau de comptage, pastilles L/R en miroir). Le son est joué par la vidéo elle-même (`preservesPitch`), sans Web Audio : le navigateur le garde calé sur l'image, écouteurs Bluetooth compris.
 - Horloge du compte : `shownTime(now)` = `mediaTime` de la dernière image (`requestVideoFrameCallback`) + temps écoulé depuis son affichage + une image de retard du canvas (`CANVAS_LAG`), sinon `currentTime`. Le chiffre change au moment exact du temps (calé sur le son), pas à l'image suivante.
 - Lecture seulement à la demande : `userPlay()` ; un écouteur `play` coupe toute lecture non demandée (iOS relançait la vidéo seule après l'analyse).
-- Set 1 (v2.7) : le 1 va sur le temps de la musique le plus proche du toucher, la vidéo ne bouge pas. À l'arrêt, si le toucher est à plus d'un tiers de temps de tout temps (grille fausse), le 1 se pose sur l'image et la grille suit (`S.manual`, grille d'origine gardée dans `S.G0`). À l'arrêt, `pausedTime()` affiche le chiffre d'un temps situé à moins de 70 ms (2 images).
+- Set 1 (v2.9, demande de Romain) : le 1 se pose au moment exact du toucher, jamais recalé sur la musique (contretemps forts : l'analyse ne peut pas savoir). En pause : image affichée ; en lecture : instant du doigt posé (`pointerdown`). Le tempo trouvé est gardé, la grille suit (`S.manual`, conservé par le bouton BPM). À l'arrêt, `pausedTime()` affiche le chiffre d'un temps situé à moins de 70 ms.
 - Glisser le doigt horizontalement sur la vidéo : image par image (14 px = 1/30 s), met en pause.
 - Toucher le BPM en haut bascule entre le tempo trouvé et son double / sa moitié (`S.flip`).
 - Web Audio (`ensureAudio`) n'est branché que pour « Analyze by listening » et l'export de secours. Une fois branché, il l'est jusqu'au rechargement de la page.
@@ -54,6 +54,7 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 13. (v2.6) « Le 1 se met un peu à côté » : avant, Set 1 ramenait le 1 sur la grille du son et faisait sauter la vidéo sur ce temps. Maintenant, à l'arrêt, c'est l'image choisie qui fait foi.
 14. (v2.7) Romain trouvait le 1 « pas parfaitement calé » avec la v2.6 (1 posé sur l'image, donc grille décalée de la musique jusqu'à ±33 ms et plus). Retour au calage sur la musique, sans bouger la vidéo.
 15. (v2.8) La vidéo tournait encore pendant « Finding the beat ». Pendant le chargement la vidéo reste muette et seules les lectures internes (`S.internalPlay` : première image, analyse 4× de secours) sont permises ; écouteurs `play` et `playing`.
+16. (v2.9) Danseur « running man » retiré (jugé mal fait). Set 1 entièrement manuel (voir plus haut).
 12. Calage mesuré : la grille du son tombe à 5–20 ms des attaques (avant elles) sur NSYNC et sur la vidéo des danseurs.
 
 ## Vidéos de test
