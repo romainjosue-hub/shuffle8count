@@ -47,6 +47,8 @@ button:disabled { opacity: 0.3; cursor: default; }
 .nav .mark { width: 28px; height: 28px; flex: none; }
 .nav { display: grid; grid-template-columns: 1fr auto 1fr; }
 .nav .right { justify-self: end; }
+button.chipb { border: 0; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.chipb:active { opacity: .6; }
 .chipb { font-size: 13px; font-weight: 600; background: var(--s1); padding: 5px 11px; border-radius: 12px; font-variant-numeric: tabular-nums; color: var(--label); }
 .textbtn.pulse { border-radius: 8px; }
 .textbtn { color: var(--accent); font-size: 17px; padding: 8px 2px; }
@@ -166,7 +168,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 <div class="app">
   <header class="nav" id="navbar" hidden>
     <label for="file" class="textbtn" role="button" tabindex="0">‹ New video</label>
-    <span id="bpmVal" class="chipb">— BPM</span>
+    <button id="bpmVal" class="chipb" aria-label="Tap to double or halve the tempo">— BPM</button>
     <button id="openExport" class="textbtn right">Export</button>
   </header>
   <input id="file" type="file" accept="video/*,.mp4,.mov,.webm" hidden>
@@ -866,21 +868,28 @@ function drawCard(label) {
 let lastUI = 0;
 // Horloge du compte : l'instant exact de l'image affichée (requestVideoFrameCallback). Le son est joué par la
 // vidéo elle-même (plus de Web Audio en lecture), donc le navigateur le garde calé sur l'image, écouteurs compris.
-const VF = { media: null };
+// Entre deux images (30 par seconde), l'horloge avance en continu : le chiffre change au moment exact du temps,
+// pas à l'image suivante, et tient compte de l'image de retard du canvas sur la vidéo.
+const VF = { media: null, at: 0 };
+const CANVAS_LAG = 1000 / 60;
 function watchFrames() {
   if (!video.requestVideoFrameCallback) return;
-  const cb = (n, m) => { if (!video.seeking) VF.media = m.mediaTime; video.requestVideoFrameCallback(cb); };
+  const cb = (n, m) => { if (!video.seeking) { VF.media = m.mediaTime; VF.at = m.expectedDisplayTime || n; } video.requestVideoFrameCallback(cb); };
   video.requestVideoFrameCallback(cb);
 }
-['seeking', 'seeked', 'play', 'pause', 'emptied', 'loadstart'].forEach(ev => video.addEventListener(ev, () => { VF.media = null; }));
-function shownTime() {
-  if (!video.paused && !video.seeking && VF.media != null && Math.abs(VF.media - video.currentTime) < 0.5) return VF.media;
+['seeking', 'seeked', 'play', 'pause', 'emptied', 'loadstart', 'ratechange'].forEach(ev => video.addEventListener(ev, () => { VF.media = null; }));
+function shownTime(now) {
+  if (!video.paused && !video.seeking && VF.media != null && Math.abs(VF.media - video.currentTime) < 0.5) {
+    if (now == null) now = performance.now();
+    const ahead = Math.min(0.15, Math.max(0, (now + CANVAS_LAG - VF.at) / 1000)) * video.playbackRate;
+    return VF.media + ahead;
+  }
   return video.currentTime;
 }
 function frame(now) {
   requestAnimationFrame(frame);
   tickLoading();
-  const t = S.loaded ? shownTime() : (now / 1000) % 38;
+  const t = S.loaded ? shownTime(now) : (now / 1000) % 38;
   checkTime(t);
   render(t);
   if (now - lastUI > 120) { lastUI = now; updateUI(t); }
@@ -952,14 +961,14 @@ function refreshEights() {
 }
 
 // ---------- Loading and analysis ----------
-function setBusy(on) { S.busy = on; $('.app').classList.toggle('busy', on); }
+function setBusy(on) { S.busy = on; $('.app').classList.toggle('busy', on); if (!on) { S.userPlay = false; video.pause(); } }
 async function loadFile(file) {
   if (!file || S.exporting || S.busy) return;
   video.pause();
   if (S.url) URL.revokeObjectURL(S.url);
   S.url = URL.createObjectURL(file); S.file = file; S.pcm = null; S.exFrame = null;
   S.name = (file.name || 'choreo').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'choreo';
-  S.loaded = false; S.beats = []; S.loopOn = false; S.via = '';
+  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null;
   loadMB().catch(() => {}); // préchargé pour l'analyse et l'export
   message(''); refreshEights();
   video.src = S.url;
@@ -1104,7 +1113,7 @@ async function listenAnalyse() {
   SRC.connect(sp); sp.connect(sink); sink.connect(AC.destination);
   listening = true;
   const finish = () => {
-    if (!listening) return; listening = null;
+    if (!listening) return; listening = null; S.listening = false;
     try { SRC.disconnect(sp); sp.disconnect(); } catch (e) {}
     video.removeEventListener('ended', finish); video.removeEventListener('pause', finish);
     applyRate();
@@ -1122,6 +1131,7 @@ async function listenAnalyse() {
   };
   video.addEventListener('ended', finish); video.addEventListener('pause', finish);
   message('Listening… let the video play to the end.');
+  S.listening = true;
   video.play().catch(finish);
 }
 // ---------- Rythme des mouvements (pour les vidéos déjà ralenties) ----------
@@ -1210,8 +1220,10 @@ function motionSaysHalf(samples) {
   };
   // force de la périodicité autour d'un temps et de deux temps (±8 %, pour tolérer un petit écart)
   const peak = lag => { let m = -1; for (let f = 0.92; f <= 1.081; f += 0.02) m = Math.max(m, corr(lag * f)); return m; };
-  const a1 = peak(S.T), a2 = peak(2 * S.T);
-  return a2 > 0.08 && a1 > -0.2 && a1 < 0.7 * a2 && 30 / S.T >= 45;
+  // Danseurs en vitesse réelle : en shuffle, les pieds alternent, donc le mouvement revient aussi tous les 2 temps.
+  // Ce qui les distingue d'une vidéo ralentie : ils bougent aussi au demi-temps (ah > 0).
+  const a1 = peak(S.T), a2 = peak(2 * S.T), ah = peak(S.T / 2);
+  return a2 > 0.08 && a1 > -0.2 && a1 < 0.7 * a2 && ah < 0.05 && 30 / S.T >= 45;
 }
 function halveTempo() {
   const T2 = S.T * 2, oneT = S.beats[S.k1];
@@ -1300,12 +1312,17 @@ function setPlayIcon() {
   $('#play').setAttribute('aria-label', p ? 'Pause' : 'Play');
 }
 video.addEventListener('play', setPlayIcon); video.addEventListener('pause', setPlayIcon);
-video.addEventListener('ended', () => { if (S.loopOn && !S.exporting) { const r = eightRange(S.loopN); if (r) { video.currentTime = r[0]; video.play(); } } });
+// La vidéo ne joue que si Romain l'a demandé (ou pendant l'analyse / l'export) : iOS relance parfois
+// une lecture tout seul après l'analyse.
+function userPlay() { S.userPlay = true; return video.play().catch(() => { S.userPlay = false; }); }
+video.addEventListener('play', () => { if (!S.userPlay && !S.busy && !S.scanning && !S.exporting && !S.listening) video.pause(); });
+video.addEventListener('pause', () => { if (!S.exporting) S.userPlay = false; });
+video.addEventListener('ended', () => { if (S.loopOn && !S.exporting) { const r = eightRange(S.loopN); if (r) { video.currentTime = r[0]; userPlay(); } } });
 $('#play').onclick = () => {
   if (!S.loaded || S.exporting || S.busy) return;
   if (AC && AC.state === 'suspended') AC.resume();
   applyRate();
-  if (video.paused) video.play().catch(() => {}); else video.pause();
+  if (video.paused) userPlay(); else video.pause();
 };
 let scrubbing = false;
 const scrub = $('#scrub');
@@ -1330,7 +1347,7 @@ $('#mirror').onclick = () => { S.mirror = !S.mirror; $('#mirror').setAttribute('
 $('#loop').onclick = () => {
   S.loopOn = !S.loopOn; refreshEights();
   toast(S.loopOn ? 'Looping 8-count #' + S.loopN : 'Loop off', 1000);
-  if (S.loopOn) { const r = eightRange(S.loopN); if (r) video.currentTime = r[0]; applyRate(); video.play().catch(() => {}); }
+  if (S.loopOn) { const r = eightRange(S.loopN); if (r) video.currentTime = r[0]; applyRate(); userPlay(); }
 };
 
 // ---------- Sheets ----------
@@ -1344,13 +1361,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(
 
 $('#offset').oninput = e => { S.offset = +e.target.value; $('#offsetVal').textContent = (S.offset > 0 ? '+' : '') + S.offset + ' ms'; };
 $('#half').onclick = () => changeTempo(2);
+// Toucher le BPM bascule entre le tempo trouvé et son double (ou sa moitié)
+$('#bpmVal').onclick = () => {
+  if (!S.beats.length || S.busy || S.exporting) return;
+  if (S.flip == null) S.flip = 60 / S.T < 80 ? 0.5 : 2;
+  changeTempo(S.flip); S.flip = 1 / S.flip;
+};
 $('#double').onclick = () => changeTempo(0.5);
 $('#tapMode').onclick = () => {
   if (!S.tapping) {
     S.tapping = true; S.taps = [];
     $('#tap').hidden = false; $('#tapMode').textContent = 'Finish';
     $('#tapInfo').textContent = 'Tap on every beat, starting on the 1.';
-    applyRate(); if (video.paused) video.play().catch(() => {});
+    applyRate(); if (video.paused) userPlay();
   } else {
     S.tapping = false; $('#tap').hidden = true; $('#tapMode').textContent = 'Start';
     if (S.taps.length < 8) { $('#tapInfo').textContent = 'At least 8 taps are needed. Try again.'; return; }

@@ -17,9 +17,11 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.4, 3 déc. 2026)
+## Fonctionnement actuel (v2.5, 3 déc. 2026)
 - Lecture : `<video>` caché, rendu dans un `<canvas>` 720×1280 (vidéo + bandeau de comptage, pastilles L/R en miroir). Le son est joué par la vidéo elle-même (`preservesPitch`), sans Web Audio : le navigateur le garde calé sur l'image, écouteurs Bluetooth compris.
-- Horloge du compte : `shownTime()` = `mediaTime` de l'image affichée (`requestVideoFrameCallback`), sinon `currentTime`. Le chiffre suit l'image, donc aussi le son.
+- Horloge du compte : `shownTime(now)` = `mediaTime` de la dernière image (`requestVideoFrameCallback`) + temps écoulé depuis son affichage + une image de retard du canvas (`CANVAS_LAG`), sinon `currentTime`. Le chiffre change au moment exact du temps (calé sur le son), pas à l'image suivante.
+- Lecture seulement à la demande : `userPlay()` ; un écouteur `play` coupe toute lecture non demandée (iOS relançait la vidéo seule après l'analyse).
+- Toucher le BPM en haut bascule entre le tempo trouvé et son double / sa moitié (`S.flip`).
 - Web Audio (`ensureAudio`) n'est branché que pour « Analyze by listening » et l'export de secours. Une fois branché, il l'est jusqu'au rechargement de la page.
 - Chargement : `setBusy(true)` cache barre de lecture et boutons ; barre de progression continue (`setLoading(p, cap)` + `tickLoading`), fondu à la fin (`finishLoading`).
 - Son pour l'analyse : Mediabunny (`decodeFullMB`, horodatages exacts) → `decodeAudioData` → extraction maison (`demux.js`) → WebCodecs brut → « Analyze by listening ». Le son complet (2 canaux, fréquence d'origine) est gardé dans `S.pcm` pour l'export.
@@ -41,11 +43,14 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 6. ~~Micro-pause en fin de chargement~~ (v2.4).
 7. Sélecteur de photos iOS lent : c'est iOS qui prépare (convertit) la vidéo avant de la donner à la page, rien de réglable côté site de façon fiable.
 8. Fluidité : vitesse instantanée (plus de reconstruction des boutons). Reste à juger sur iPhone.
-9. À surveiller : l'export à 100 % de Dynamite (fichier `…_shuffle_100.mp4`) est lu à 56 BPM au lieu de 112 (le bandeau de comptage incrusté trompe l'analyse des mouvements) ; même résultat en v2.3.
+9. À surveiller : un export de l'app (bandeau incrusté) relu dans l'app peut tomber à la moitié du tempo.
+10. (v2.5) Vidéo de danseurs à 100 % (14,6 s, 112 BPM) affichée 56 : en shuffle les pieds alternent, donc le mouvement revient tous les 2 temps comme dans une vidéo ralentie. `motionSaysHalf` exige maintenant aussi qu'il n'y ait pas de mouvement au demi-temps (`ah < 0.05`). Mesures (a½ / a1 / a2) : danseurs 0,14 / 0,08 / 0,21 (garder) ; NSYNC 0,5x −0,16 / 0,08 / 0,33 (diviser).
+11. (v2.5) Vidéo qui se lançait seule avec le son après « Finding the beat » : bloqué par `userPlay()`. Cause exacte sur iOS non identifiée.
+12. Calage mesuré : la grille du son tombe à 5–20 ms des attaques (avant elles) sur NSYNC et sur la vidéo des danseurs.
 
 ## Vidéos de test
-Romain a fourni des vidéos (Dynamite de BTS à 100 % et à 50 %, captures d'écran de réels déjà ralentis à ~86 BPM, un export v2.3). Lui demander de les renvoyer dans le nouveau chat : elles ne sont pas dans le dépôt. Les captures iPhone sont en HEVC : Chrome sous Linux ne les affiche pas (image noire), c'est normal.
-Résultats attendus : Dynamite original ≈ 112 BPM, version 50 % ≈ 56 BPM, réels ralentis ≈ 85–86 BPM, piste test 128 BPM.
+Romain a fourni des vidéos (`ScreenRecording_12-03-2026_00-07-39_1.mov` = « I Want You Back » NSYNC en 0,5x, 29,7 s, attendu 56 BPM ; vidéo de deux danseurs 14,6 s à 100 %, attendu 112 BPM ; Dynamite de BTS, captures d'écran de réels déjà ralentis à ~86 BPM, un export v2.3). Lui demander de les renvoyer dans le nouveau chat : elles ne sont pas dans le dépôt. Les captures iPhone sont en HEVC : Chrome sous Linux ne les affiche pas (image noire), c'est normal.
+Résultats attendus : NSYNC 0,5x ≈ 56 BPM, danseurs ≈ 112 BPM, réels ralentis ≈ 85–86 BPM, piste test 128 BPM.
 
 ## Préférences de Romain
 - Interface type app Apple : épurée, très peu de texte, noir, accent orange `#ff9f0a`, polices système (SF Pro / SF Rounded).
