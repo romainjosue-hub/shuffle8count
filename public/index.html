@@ -2,9 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="8-Count">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#000000">
-<title>Shuffle 8-Count</title>
+<title>8-Count</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Ccircle cx='47.6' cy='16.4' r='4'/%3E%3Ccircle cx='54' cy='32' r='4'/%3E%3Ccircle cx='47.6' cy='47.6' r='4'/%3E%3Ccircle cx='32' cy='54' r='4'/%3E%3Ccircle cx='16.4' cy='47.6' r='4'/%3E%3Ccircle cx='10' cy='32' r='4'/%3E%3Ccircle cx='16.4' cy='16.4' r='4'/%3E%3C/g%3E%3Ccircle cx='32' cy='10' r='5.5' fill='%23ff9f0a'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -31,23 +37,27 @@ body { font: 400 17px/1.3 var(--font); letter-spacing: -0.01em; overflow: hidden
 button:disabled { opacity: 0.3; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 
-.app { height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 6px 16px calc(14px + env(safe-area-inset-bottom)); }
+.app { height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom)); }
 
 /* Nav bar */
 .nav { display: flex; align-items: center; gap: 10px; height: 44px; flex: none; }
 .nav .mark { width: 28px; height: 28px; flex: none; }
-.nav .title { font-weight: 600; font-size: 17px; flex: 1; white-space: nowrap; }
+.nav { display: grid; grid-template-columns: 1fr auto 1fr; }
+.nav .right { justify-self: end; }
+.chipb { font-size: 13px; font-weight: 600; background: var(--s1); padding: 5px 11px; border-radius: 12px; font-variant-numeric: tabular-nums; color: var(--label); }
+.textbtn.pulse { border-radius: 8px; }
 .textbtn { color: var(--accent); font-size: 17px; padding: 8px 2px; }
 .textbtn:active { opacity: 0.4; }
 
 /* Stage */
+.stage.home { border-radius: 0; background: #000; }
 .stage { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 22px; overflow: hidden; background: #0b0b0c; }
 canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
-.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; background: linear-gradient(to bottom, rgba(0,0,0,0.86) 55%, rgba(0,0,0,0.55)); }
-.empty .mark { width: 72px; height: 72px; }
-.empty h1 { font: 700 28px/1.12 var(--font); letter-spacing: -0.02em; margin: 4px 0 0; text-wrap: balance; }
-.empty p { margin: 0; color: var(--label2); font-size: 15px; max-width: 28ch; line-height: 1.35; }
-.filled { display: inline-flex; align-items: center; justify-content: center; height: 50px; padding: 0 28px; border-radius: 14px; background: var(--accent); color: #000; font-weight: 600; font-size: 17px; margin-top: 6px; }
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: linear-gradient(to bottom, rgba(0,0,0,0.86) 55%, rgba(0,0,0,0.55)); }
+.empty .mark { width: 56px; height: 56px; margin-bottom: 4px; }
+.empty h1 { font: 600 22px/1.2 var(--font); letter-spacing: -0.01em; margin: 0; }
+.empty p { margin: 0; color: var(--label2); font-size: 14px; font-weight: 300; white-space: nowrap; }
+.filled { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 22px; border-radius: 20px; background: var(--accent); color: #000; font-weight: 600; font-size: 15px; margin-top: 14px; }
 .filled:active { opacity: 0.75; }
 .empty .fine { font-size: 13px; color: var(--label3); }
 
@@ -63,7 +73,7 @@ canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pill.accent { background: var(--accent); color: #000; font-weight: 600; }
 
 /* Controls */
-.controls { display: grid; gap: 14px; flex: none; }
+.controls { display: grid; gap: 12px; flex: none; }
 .scrub { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
 .scrub span { font-size: 12px; color: var(--label2); font-variant-numeric: tabular-nums; min-width: 4.2ch; }
 .scrub span:last-child { text-align: right; }
@@ -74,15 +84,15 @@ input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; backgroun
 input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: #fff; }
 input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
 
-.main { display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; justify-items: center; }
-.tool { display: grid; justify-items: center; gap: 5px; font-size: 11px; color: var(--label2); width: 64px; }
-.tool .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--label); transition: background 0.15s, transform 0.1s; }
-.tool svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.main { display: flex; justify-content: center; align-items: center; gap: 36px; }
+.tool { display: grid; justify-items: center; gap: 3px; font-size: 10px; color: var(--label2); width: 52px; }
+.tool .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--label); transition: background 0.15s, transform 0.1s; }
+.tool svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tool[aria-pressed="true"] .ic { color: var(--accent); background: rgba(255,159,10,0.16); }
 .tool:active .ic, .play:active, .one:active { transform: scale(0.9); }
-.play { width: 64px; height: 64px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; transition: transform 0.1s; margin-top: -10px; }
-.play svg { width: 26px; height: 26px; fill: currentColor; }
-.one .ic { background: var(--accent); color: #000; font: 800 22px/1 var(--round); }
+.play { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; transition: transform 0.1s; margin-top: -14px; }
+.play svg { width: 22px; height: 22px; fill: currentColor; }
+.one .ic { background: var(--accent); color: #000; font: 800 19px/1 var(--round); }
 .tool:disabled { opacity: 0.3; }
 
 .seg { display: grid; grid-template-columns: repeat(6, 1fr); padding: 2px; border-radius: 9px; background: var(--fill); }
@@ -139,20 +149,20 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="logo" viewBox="0 0 64 64">
-    <rect width="64" height="64" rx="15" fill="#1c1c1e"/>
+    <rect width="64" height="64" rx="15" fill="none"/>
     <g fill="#fff" fill-opacity=".85"><circle cx="47.6" cy="16.4" r="4"/><circle cx="54" cy="32" r="4"/><circle cx="47.6" cy="47.6" r="4"/><circle cx="32" cy="54" r="4"/><circle cx="16.4" cy="47.6" r="4"/><circle cx="10" cy="32" r="4"/><circle cx="16.4" cy="16.4" r="4"/></g>
     <circle cx="32" cy="10" r="5.5" fill="#ff9f0a"/>
   </symbol>
 </svg>
 <div class="app">
-  <header class="nav">
-    <svg class="mark" aria-hidden="true"><use href="#logo"/></svg>
-    <span class="title">8-Count</span>
-    <label for="file" class="textbtn" role="button" tabindex="0">Open</label>
-    <input id="file" type="file" accept="video/*,.mp4,.mov,.webm" hidden>
+  <header class="nav" id="navbar" hidden>
+    <label for="file" class="textbtn" role="button" tabindex="0">‹ New video</label>
+    <span id="bpmVal" class="chipb">— BPM</span>
+    <button id="openExport" class="textbtn right">Export</button>
   </header>
+  <input id="file" type="file" accept="video/*,.mp4,.mov,.webm" hidden>
 
-  <div class="stage">
+  <div class="stage home" id="stagebox">
     <canvas id="stage" width="720" height="1280" aria-label="Video with beat counts"></canvas>
     <div id="coach" class="coach" hidden role="status">
       <div class="txt"><span class="k" id="coachK"></span><p id="coachP"></p></div>
@@ -162,10 +172,9 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
     <div id="toast" class="hud" hidden></div>
     <div id="empty" class="empty">
       <svg class="mark" aria-hidden="true"><use href="#logo"/></svg>
-      <h1>Learn any shuffle routine</h1>
-      <p>Mirrored, slowed down, with every beat counted from 1 to 8.</p>
-      <label for="file" class="filled" role="button" tabindex="0">Choose Video</label>
-      <span class="fine">Stays on your phone. Nothing is uploaded.</span>
+      <h1>8-Count</h1>
+      <p>Mirror, slow down, count the beats.</p>
+      <label for="file" class="filled" role="button" tabindex="0">Choose video</label>
     </div>
   </div>
 
@@ -182,54 +191,32 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
       <button id="mirror" class="tool" aria-pressed="true" aria-label="Mirror">
         <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 7L3 17h6z"/><path d="M15 7l6 10h-6z"/></svg></span>Mirror
       </button>
-      <button id="loop" class="tool" aria-pressed="false" aria-label="Loop the selected 8-count">
-        <span class="ic"><svg viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></span>Loop
-      </button>
       <button id="play" class="play" aria-label="Play">
         <svg viewBox="0 0 24 24" id="icoPlay"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>
         <svg viewBox="0 0 24 24" id="icoPause" style="display:none"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>
       </button>
       <button id="one" class="tool one" aria-label="Set the 1 here"><span class="ic">1</span>Set 1</button>
-      <button id="openExport" class="tool" aria-label="Export video">
-        <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span>Export
-      </button>
     </div>
 
     <div id="speeds" class="seg" role="group" aria-label="Playback speed"></div>
 
-    <div class="info">
-      <button id="bpm" class="cell" aria-label="Tempo and fine-tuning"><span id="bpmVal">— BPM</span><span class="chev">›</span></button>
-      <span class="grow"></span>
-      <span class="beat">Beat 1 <b id="oneTime">–</b></span>
-      <span class="stepper">
-        <button id="prevBeat" aria-label="Move the 1 one beat earlier"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button id="nextBeat" aria-label="Move the 1 one beat later"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      </span>
+    <div hidden aria-hidden="true">
+      <button id="loop"></button><div id="eights"></div><button id="prevBeat"></button><button id="nextBeat"></button>
+      <b id="oneTime"></b><button id="bpm"></button><span id="bpm2"></span><button id="half"></button><button id="double"></button>
+      <input id="offset" type="range" min="-200" max="200" value="0"><span id="offsetVal"></span>
     </div>
-
-    <div id="eights" class="eights" role="group" aria-label="8-counts"></div>
   </div>
 </div>
 
 <!-- Fine-tune -->
 <div id="setBack" class="backdrop" hidden></div>
-<div id="settings" class="sheet" hidden role="dialog" aria-label="Fine-tune">
+<div id="settings" class="sheet" hidden role="dialog" aria-label="Tap the beat">
   <div class="grabber"></div>
-  <div class="head"><span></span><h2>Fine-tune</h2><button class="textbtn close">Done</button></div>
-  <div class="group">
-    <div class="row"><span class="grow">Tempo</span><span class="val" id="bpm2"></span></div>
-    <div class="row"><button id="half" class="textbtn">Half speed count</button><span class="grow"></span><button id="double" class="textbtn">Double</button></div>
-  </div>
-  <div class="group">
-    <div class="row"><label for="offset" class="grow">Count offset</label><span class="val" id="offsetVal">0 ms</span></div>
-    <div class="row"><input id="offset" type="range" min="-200" max="200" step="10" value="0" aria-label="Count offset"></div>
-  </div>
-  <div class="group">
-    <div class="row"><span class="grow">Tap the beat</span><button id="tapMode" class="textbtn">Start</button></div>
-  </div>
-  <p class="foot" id="tapInfo">Play the video, start on the 1, tap at least 8 beats.</p>
+  <div class="head"><span></span><h2>Tap the beat</h2><button class="textbtn close">Done</button></div>
+  <p class="foot" id="tapInfo" style="margin:0;text-align:center">Play the video, start on the 1, tap at least 8 beats.</p>
+  <button id="tapMode" class="big">Start</button>
   <button id="tap" class="tap" hidden>Tap</button>
-  <p class="foot">Runs on your device. Nothing is uploaded.<span id="via"></span></p>
+  <p class="foot" style="margin:0;text-align:center"><span id="via"></span></p>
 </div>
 
 <!-- Export -->
@@ -698,7 +685,7 @@ const DISPLAY = 'ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont
 const BODY = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif';
 
 const S = {
-  loaded: false, ready: false, beats: [], T: 0.48, k1: 0, offset: 0, mirror: true, speed: 0.7,
+  loaded: false, ready: false, beats: [], T: 0.48, k1: 0, offset: 0, mirror: true, speed: 1,
   loopOn: false, loopN: 1, card: null, exporting: false, stopAt: null, onStop: null, cancel: false,
   A: null, dur: 0, name: 'choreo', tapping: false, taps: [], blob: null, ext: 'mp4', exSpeeds: [70], via: ''
 };
@@ -843,7 +830,7 @@ function message(s, withListen, withTap) {
 }
 function showBpm() {
   const v = S.beats.length && S.loaded ? Math.round(60 / S.T) + ' BPM' : '— BPM';
-  $('#bpmVal').textContent = v; $('#bpm2').textContent = v;
+  $('#bpmVal').textContent = v;
 }
 
 // ---------- 8-counts ----------
@@ -1099,7 +1086,7 @@ $('#double').onclick = () => changeTempo(0.5);
 $('#tapMode').onclick = () => {
   if (!S.tapping) {
     S.tapping = true; S.taps = [];
-    $('#tap').hidden = false; $('#tapMode').textContent = 'Done';
+    $('#tap').hidden = false; $('#tapMode').textContent = 'Finish';
     $('#tapInfo').textContent = 'Tap on every beat, starting on the 1.';
     ensureAudio(); applyRate(); if (video.paused) video.play().catch(() => {});
   } else {
@@ -1246,8 +1233,8 @@ const G = { step: 0 };
 let guideDone = false;
 try { guideDone = localStorage.getItem('sc8-guide') === 'done'; } catch (e) {}
 const STEPS = {
-  2: { targets: ['#play', '#one .ic'], k: 'Step 2 of 3', t: 'Find the 1', p: 'Press play, then tap 1 on the dancer’s first step.' },
-  3: { targets: ['#openExport .ic'], k: 'Step 3 of 3', t: 'Export', p: 'Pick your speeds and save the video to your gallery.' }
+  2: { targets: ['#play', '#one .ic'], k: 'Step 2 of 3', t: 'Find the 1', p: 'Press play, then tap 1 on the first step.' },
+  3: { targets: ['#openExport'], k: 'Step 3 of 3', t: 'Export', p: 'Pick your speeds and save the video to your gallery.' }
 };
 function guide(step, finish) {
   document.querySelectorAll('.pulse').forEach(e => e.classList.remove('pulse'));
@@ -1270,7 +1257,7 @@ $('#coachSkip').onclick = () => guide(0, true);
 
 function enableAll() {
   const on = S.loaded && !S.exporting, beats = on && S.beats.length > 0;
-  $('#controls').hidden = !S.loaded;
+  $('#controls').hidden = !S.loaded; $('#navbar').hidden = !S.loaded; $('#stagebox').classList.toggle('home', !S.loaded);
   ['#play', '#scrub', '#bpm', '#mirror'].forEach(s => $(s).disabled = !on);
   ['#one', '#prevBeat', '#nextBeat', '#loop', '#openExport'].forEach(s => $(s).disabled = !beats);
   $('#openExport').disabled = !on;
