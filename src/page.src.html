@@ -481,7 +481,7 @@ async function loadFile(file) {
   if (S.url) URL.revokeObjectURL(S.url);
   S.url = URL.createObjectURL(file); S.file = file; S.pcm = null; S.exFrame = null;
   S.name = (file.name || 'choreo').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'choreo';
-  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null;
+  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null; S.manual = false;
   loadMB().catch(() => {}); // préchargé pour l'analyse et l'export
   message(''); refreshEights();
   video.src = S.url;
@@ -778,22 +778,31 @@ function changeTempo(f) {
   if (!S.beats.length) return;
   const oneT = S.beats[S.k1];
   let T = S.T * f, t0 = oneT;
-  if (S.A) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); T = g2.T; t0 = g2.t0; }
+  if (S.A && !S.manual) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); T = g2.T; t0 = g2.t0; }
   setGrid(t0, T);
   S.k1 = nearestIndex(S.beats, oneT);
   refreshEights(); toast(Math.round(60 / S.T) + ' BPM');
 }
 
 // ---------- The 1 ----------
-function showOne(msg) {
+function showOne(msg, stay) {
   refreshEights();
-  if (video.paused) video.currentTime = S.beats[S.k1] + 0.005;
+  if (video.paused && !stay) video.currentTime = S.beats[S.k1] + 0.005;
   toast(msg + ' · ' + fmt(S.beats[S.k1]));
   if (G.step === 2) setTimeout(() => guide(3), 1300);
 }
 $('#one').onclick = () => {
   if (!S.beats.length || S.busy || S.exporting) return;
-  S.k1 = nearestIndex(S.beats, shownTime() + S.offset / 1000 - (video.paused ? 0 : 0.04));
+  if (video.paused) {
+    // À l'arrêt : le 1 se pose exactement sur l'image choisie et toute la grille se décale avec lui
+    // (même tempo). La vidéo ne bouge pas.
+    const t = video.currentTime + S.offset / 1000;
+    setGrid(t, S.T); S.k1 = nearestIndex(S.beats, t); S.manual = true;
+    showOne('1 set', true);
+    return;
+  }
+  // En lecture, un toucher n'est pas précis à 50 ms près : le 1 va sur le temps le plus proche
+  S.k1 = nearestIndex(S.beats, shownTime() + S.offset / 1000 - 0.04);
   showOne('1 set');
 };
 $('#prevBeat').onclick = () => { if (S.k1 > 0) { S.k1--; showOne('1 moved earlier'); } };
@@ -837,6 +846,23 @@ $('#play').onclick = () => {
   applyRate();
   if (video.paused) userPlay(); else video.pause();
 };
+// Glisser le doigt sur la vidéo : avance ou recule image par image (met en pause), pour viser le pas exact
+(() => {
+  let x0 = null, t0 = 0, moved = false;
+  const PX = 14, STEP = 1 / 30;
+  cv.addEventListener('pointerdown', e => { if (!S.loaded || S.busy || S.exporting) return; x0 = e.clientX; t0 = video.currentTime; moved = false; });
+  cv.addEventListener('pointermove', e => {
+    if (x0 == null) return;
+    const n = Math.round((e.clientX - x0) / PX);
+    if (!moved && n === 0) return;
+    if (!moved) { moved = true; video.pause(); t0 = video.currentTime; x0 = e.clientX; return; }
+    const t = Math.min(S.dur, Math.max(0, t0 + n * STEP));
+    if (Math.abs(t - video.currentTime) > 1e-3) video.currentTime = t;
+  });
+  const end = () => { x0 = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.style.touchAction = 'pan-y';
+})();
 let scrubbing = false;
 const scrub = $('#scrub');
 scrub.addEventListener('input', () => { scrubbing = true; video.currentTime = scrub.value / 1000 * S.dur; });
@@ -1127,7 +1153,7 @@ const G = { step: 0 };
 let guideDone = false;
 try { guideDone = localStorage.getItem('sc8-guide') === 'done'; } catch (e) {}
 const STEPS = {
-  2: { targets: ['#play', '#one .ic'], k: 'Step 2 of 3', t: 'Find the 1', p: 'Press play, then tap 1 on the first step.' },
+  2: { targets: ['#play', '#one .ic'], k: 'Step 2 of 3', t: 'Find the 1', p: 'Pause on the first step, then tap 1.' },
   3: { targets: ['#openExport'], k: 'Step 3 of 3', t: 'Export', p: 'Pick your speeds and save the video to your gallery.' }
 };
 function guide(step, finish) {
