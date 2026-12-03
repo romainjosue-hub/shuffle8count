@@ -404,7 +404,7 @@ function frame(now) {
   tickLoading();
   const t = S.loaded ? shownTime(now) : (now / 1000) % 38;
   checkTime(t);
-  render(t);
+  render(S.loaded && video.paused && !S.exporting ? pausedTime(t) : t);
   if (now - lastUI > 120) { lastUI = now; updateUI(t); }
 }
 function checkTime(t) {
@@ -481,7 +481,7 @@ async function loadFile(file) {
   if (S.url) URL.revokeObjectURL(S.url);
   S.url = URL.createObjectURL(file); S.file = file; S.pcm = null; S.exFrame = null;
   S.name = (file.name || 'choreo').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'choreo';
-  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null; S.manual = false;
+  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null; S.manual = false; S.G0 = null;
   loadMB().catch(() => {}); // préchargé pour l'analyse et l'export
   message(''); refreshEights();
   video.src = S.url;
@@ -774,11 +774,19 @@ async function finishLoading() {
   el.hidden = true; el.classList.remove('out'); LD.on = false;
 }
 function setGrid(t0, T) { S.T = T; S.beats = makeBeats(t0, T, S.dur); }
+// À l'arrêt, une image tombe rarement pile sur un temps (une image = 33 ms) : si un temps est à moins
+// de 2 images, on affiche son chiffre. Le 1 posé sur une image s'affiche donc bien sur cette image.
+function pausedTime(t) {
+  if (!S.beats.length) return t;
+  const k = nearestIndex(S.beats, t + S.offset / 1000), d = S.beats[k] - (t + S.offset / 1000);
+  return Math.abs(d) < 0.07 ? t + d + 1e-4 : t;
+}
 function changeTempo(f) {
   if (!S.beats.length) return;
   const oneT = S.beats[S.k1];
   let T = S.T * f, t0 = oneT;
-  if (S.A && !S.manual) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); T = g2.T; t0 = g2.t0; }
+  S.manual = false; S.G0 = null;
+  if (S.A) { const g2 = refineGrid(S.A.env, S.A.fps, S.A.off, t0, T, S.dur); T = g2.T; t0 = g2.t0; }
   setGrid(t0, T);
   S.k1 = nearestIndex(S.beats, oneT);
   refreshEights(); toast(Math.round(60 / S.T) + ' BPM');
@@ -793,17 +801,15 @@ function showOne(msg, stay) {
 }
 $('#one').onclick = () => {
   if (!S.beats.length || S.busy || S.exporting) return;
-  if (video.paused) {
-    // À l'arrêt : le 1 se pose exactement sur l'image choisie et toute la grille se décale avec lui
-    // (même tempo). La vidéo ne bouge pas.
-    const t = video.currentTime + S.offset / 1000;
-    setGrid(t, S.T); S.k1 = nearestIndex(S.beats, t); S.manual = true;
-    showOne('1 set', true);
-    return;
-  }
-  // En lecture, un toucher n'est pas précis à 50 ms près : le 1 va sur le temps le plus proche
-  S.k1 = nearestIndex(S.beats, shownTime() + S.offset / 1000 - 0.04);
-  showOne('1 set');
+  // Le 1 va sur le temps de la musique le plus proche du toucher (la musique est précise à quelques ms,
+  // une image ne l'est qu'à 33 ms) et la vidéo ne bouge pas. Si le toucher tombe loin de tout temps
+  // (plus d'un tiers de temps), c'est la grille qui est fausse : à l'arrêt, le 1 se pose alors sur l'image.
+  if (S.manual && S.G0) { setGrid(S.G0[0], S.G0[1]); S.manual = false; }
+  const t = (video.paused ? video.currentTime : shownTime() - 0.04) + S.offset / 1000;
+  const k = nearestIndex(S.beats, t);
+  if (!video.paused || Math.abs(S.beats[k] - t) <= S.T / 3) S.k1 = k;
+  else { S.G0 = [S.beats[0], S.T]; setGrid(t, S.T); S.k1 = nearestIndex(S.beats, t); S.manual = true; }
+  showOne('1 set', true);
 };
 $('#prevBeat').onclick = () => { if (S.k1 > 0) { S.k1--; showOne('1 moved earlier'); } };
 $('#nextBeat').onclick = () => { if (S.k1 < S.beats.length - 1) { S.k1++; showOne('1 moved later'); } };

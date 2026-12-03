@@ -21,7 +21,7 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - Lecture : `<video>` caché, rendu dans un `<canvas>` 720×1280 (vidéo + bandeau de comptage, pastilles L/R en miroir). Le son est joué par la vidéo elle-même (`preservesPitch`), sans Web Audio : le navigateur le garde calé sur l'image, écouteurs Bluetooth compris.
 - Horloge du compte : `shownTime(now)` = `mediaTime` de la dernière image (`requestVideoFrameCallback`) + temps écoulé depuis son affichage + une image de retard du canvas (`CANVAS_LAG`), sinon `currentTime`. Le chiffre change au moment exact du temps (calé sur le son), pas à l'image suivante.
 - Lecture seulement à la demande : `userPlay()` ; un écouteur `play` coupe toute lecture non demandée (iOS relançait la vidéo seule après l'analyse).
-- Set 1 à l'arrêt : le 1 se pose exactement sur l'image affichée et toute la grille se décale (même tempo, `S.manual`, plus de recalage auto). En lecture : le 1 va sur le temps le plus proche.
+- Set 1 (v2.7) : le 1 va sur le temps de la musique le plus proche du toucher, la vidéo ne bouge pas. À l'arrêt, si le toucher est à plus d'un tiers de temps de tout temps (grille fausse), le 1 se pose sur l'image et la grille suit (`S.manual`, grille d'origine gardée dans `S.G0`). À l'arrêt, `pausedTime()` affiche le chiffre d'un temps situé à moins de 70 ms (2 images).
 - Glisser le doigt horizontalement sur la vidéo : image par image (14 px = 1/30 s), met en pause.
 - Toucher le BPM en haut bascule entre le tempo trouvé et son double / sa moitié (`S.flip`).
 - Web Audio (`ensureAudio`) n'est branché que pour « Analyze by listening » et l'export de secours. Une fois branché, il l'est jusqu'au rechargement de la page.
@@ -49,6 +49,7 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 10. (v2.5) Vidéo de danseurs à 100 % (14,6 s, 112 BPM) affichée 56 : en shuffle les pieds alternent, donc le mouvement revient tous les 2 temps comme dans une vidéo ralentie. `motionSaysHalf` exige maintenant aussi qu'il n'y ait pas de mouvement au demi-temps (`ah < 0.05`). Mesures (a½ / a1 / a2) : danseurs 0,14 / 0,08 / 0,21 (garder) ; NSYNC 0,5x −0,16 / 0,08 / 0,33 (diviser).
 11. (v2.5) Vidéo qui se lançait seule avec le son après « Finding the beat » : bloqué par `userPlay()`. Cause exacte sur iOS non identifiée.
 13. (v2.6) « Le 1 se met un peu à côté » : avant, Set 1 ramenait le 1 sur la grille du son et faisait sauter la vidéo sur ce temps. Maintenant, à l'arrêt, c'est l'image choisie qui fait foi.
+14. (v2.7) Romain trouvait le 1 « pas parfaitement calé » avec la v2.6 (1 posé sur l'image, donc grille décalée de la musique jusqu'à ±33 ms et plus). Retour au calage sur la musique, sans bouger la vidéo.
 12. Calage mesuré : la grille du son tombe à 5–20 ms des attaques (avant elles) sur NSYNC et sur la vidéo des danseurs.
 
 ## Vidéos de test
