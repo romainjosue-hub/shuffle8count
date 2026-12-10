@@ -17,7 +17,10 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.10, 3 déc. 2026)
+## Fonctionnement actuel (v2.11, 10 déc. 2026)
+- Contretemps marqués (v2.11) : petits points entre les 8 points du bandeau ; toucher (sans glisser) un petit point marque / démarque le « & » de ce temps pour le 8 affiché (`ampTap`). Les marques sont des instants (`S.amps`, temps + T/2), donc elles restent en place si le 1 ou le tempo changent. Sur un & marqué, grand « & » orange avec l'éclat (`onAmp`). Pas de « & » affiché ailleurs (refusé par Romain). Effacées au chargement d'une nouvelle vidéo.
+- Bandeau : plus de libellé « 8-COUNT » (refusé par Romain), juste « #n ».
+- BPM : petite flèche ⌄ sur la pastille ; le toucher ouvre un menu « Half / Double » avec le tempo obtenu (`#bpmMenu`).
 - Son au déplacement (v2.10) : barre de lecture et glisser sur la vidéo jouent un morceau de 90 ms du son à la position (`scrubSound`, au plus ~22/s), vidéo en pause uniquement. `AudioContext` séparé, créé au premier toucher (`scrubPrime`), `navigator.audioSession.type = 'playback'` pour le mode silencieux. Utilise `S.pcm` : rien si le son n'a pas pu être décodé.
 - Numéro de version : `APP_VERSION` dans `src/page.src.html`, affiché en petit en bas de l'accueil. L'incrémenter à chaque publication.
 - Accueil : le point orange du logo suit le compte du bandeau de démo (`tickHome`).
@@ -27,7 +30,6 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - Lecture seulement à la demande : `userPlay()` ; un écouteur `play` coupe toute lecture non demandée (iOS relançait la vidéo seule après l'analyse).
 - Set 1 (v2.9, demande de Romain) : le 1 se pose au moment exact du toucher, jamais recalé sur la musique (contretemps forts : l'analyse ne peut pas savoir). En pause : image affichée ; en lecture : instant du doigt posé (`pointerdown`). Le tempo trouvé est gardé, la grille suit (`S.manual`, conservé par le bouton BPM). À l'arrêt, `pausedTime()` affiche le chiffre d'un temps situé à moins de 70 ms.
 - Glisser le doigt horizontalement sur la vidéo : image par image (14 px = 1/30 s), met en pause.
-- Toucher le BPM en haut bascule entre le tempo trouvé et son double / sa moitié (`S.flip`).
 - Web Audio (`ensureAudio`) n'est branché que pour « Analyze by listening » et l'export de secours. Une fois branché, il l'est jusqu'au rechargement de la page.
 - Chargement : `setBusy(true)` cache barre de lecture et boutons ; barre de progression continue (`setLoading(p, cap)` + `tickLoading`), fondu à la fin (`finishLoading`).
 - Son pour l'analyse : Mediabunny (`decodeFullMB`, horodatages exacts) → `decodeAudioData` → extraction maison (`demux.js`) → WebCodecs brut → « Analyze by listening ». Le son complet (2 canaux, fréquence d'origine) est gardé dans `S.pcm` pour l'export.
