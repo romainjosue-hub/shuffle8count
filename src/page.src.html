@@ -66,6 +66,8 @@ button.chipb:active { opacity: .6; }
 .stage.home { border-radius: 0; background: #000; }
 .stage { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 22px; overflow: hidden; background: #0b0b0c; }
 canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* À l'écran, le bandeau de comptage prend toute la largeur (plus facile de toucher les &) ; l'export garde le bandeau du canvas */
+.bandcv { position: absolute; left: 0; width: 100%; display: block; touch-action: manipulation; }
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: linear-gradient(to bottom, rgba(0,0,0,0.86) 55%, rgba(0,0,0,0.55)); }
 .empty .mark { width: 56px; height: 56px; margin-bottom: 4px; }
 .empty h1 { font: 600 22px/1.2 var(--font); letter-spacing: -0.01em; margin: 0; }
@@ -190,6 +192,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 
   <div class="stage home" id="stagebox">
     <canvas id="stage" width="720" height="1280" aria-label="Video with beat counts"></canvas>
+    <canvas id="bandcv" class="bandcv" hidden></canvas>
     <div id="coach" class="coach" hidden role="status">
       <div class="txt"><span class="k" id="coachK"></span><p id="coachP"></p></div>
       <button id="coachSkip">Skip</button>
@@ -323,8 +326,34 @@ function txt(s, x, y, font, color, align = 'left', base = 'alphabetic') {
 }
 function render(t) {
   // pendant l'export, l'écran montre les images au fur et à mesure qu'elles sont fabriquées
-  if (S.exporting && S.exFrame) { g.drawImage(S.exFrame, 0, 0, W, H); return; }
+  if (S.exporting && S.exFrame) { g.drawImage(S.exFrame, 0, 0, W, H); BC.el.hidden = true; return; }
   drawScene(S.loaded && video.readyState >= 2 ? video : null, t);
+  drawWideBand(t);
+}
+// Bandeau large : même dessin que le bandeau du canvas, sur un canvas posé par-dessus, de la largeur de l'écran.
+// Mêmes tailles (même échelle que la vidéo), seuls les points s'écartent.
+const BC = { el: $('#bandcv'), w: 0, key: '' };
+BC.ctx = BC.el.getContext('2d');
+function layoutWideBand() {
+  const box = $('#stagebox'), bw = box.clientWidth, bh = box.clientHeight;
+  if (!bw || !bh) return false;
+  const sc = Math.min(bw / W, bh / H), top = (bh - H * sc) / 2 + (H - B) * sc;
+  const key = [bw, bh, W, H, B].join();
+  if (key !== BC.key) {
+    BC.key = key; BC.w = Math.round(bw / sc);
+    BC.el.width = BC.w; BC.el.height = B;
+    BC.el.style.top = top + 'px'; BC.el.style.height = (B * sc) + 'px';
+  }
+  return true;
+}
+function drawWideBand(t) {
+  const show = S.loaded && !S.exporting && layoutWideBand();
+  BC.el.hidden = !show;
+  if (!show) return;
+  const sg = g, sw = W, sh = H;
+  g = BC.ctx; W = BC.w; H = B; BANDWIDE = true;
+  try { drawBand(beatInfo(t + S.offset / 1000)); } finally { g = sg; W = sw; H = sh; BANDWIDE = false; }
+  BANDGEO.wide = true;
 }
 function drawScene(img, t) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
@@ -376,7 +405,7 @@ function drawNumber(info, cx, cy, size) {
   txt(info.amp ? '&' : String(info.count), 0, size * 0.04, `800 ${size}px ${DISPLAY}`, info.amp ? ACC : info.intro ? DIM : (info.count === 1 ? ACC : '#ffffff'), 'center', 'middle');
   g.restore();
 }
-let BANDGEO = null;
+let BANDGEO = null, BANDWIDE = false;
 function drawBand(info) {
   const y0 = H - B;
   g.fillStyle = BANDBG; g.fillRect(0, y0, W, B);
@@ -386,7 +415,8 @@ function drawBand(info) {
   // content sits in the upper part of the band, clear of gallery controls at the very bottom
   const cy = y0 + B * 0.44, pad = W * 0.05;
   txt(info && !info.intro ? '#' + info.eight : '–', pad, cy + B * 0.1, `800 ${B * 0.36}px ${DISPLAY}`, INK);
-  const x0 = W * 0.3, x1 = W * 0.68, r = Math.min(B * 0.06, (x1 - x0) / 18), step = (x1 - x0) / 7;
+  // à l'écran (bandeau large) les points s'écartent davantage pour toucher les & facilement
+  const x0 = W * (BANDWIDE ? 0.22 : 0.3), x1 = W * (BANDWIDE ? 0.72 : 0.68), r = Math.min(B * 0.06, (x1 - x0) / 18), step = (x1 - x0) / 7;
   BANDGEO = { x0, step, cy: cy - B * 0.04, y0 };
   // petits points entre les temps : orange quand le & est marqué pour ce 8
   if (info && !info.intro) {
@@ -437,7 +467,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.11';
+const APP_VERSION = '2.12';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -912,9 +942,8 @@ $('#play').onclick = () => {
   if (video.paused) userPlay(); else video.pause();
 };
 function ampTap(e) {
-  if (!BANDGEO || !S.beats.length || S.exporting || S.busy) return;
-  const rc = cv.getBoundingClientRect(), x = (e.clientX - rc.left) * W / rc.width, y = (e.clientY - rc.top) * H / rc.height;
-  if (y < BANDGEO.y0) return;
+  if (!BANDGEO || !BANDGEO.wide || !S.beats.length || S.exporting || S.busy) return;
+  const rc = BC.el.getBoundingClientRect(), x = (e.clientX - rc.left) * BC.w / rc.width;
   const i = Math.round((x - BANDGEO.x0) / BANDGEO.step - 0.5);
   if (i < 0 || i > 7 || Math.abs(x - (BANDGEO.x0 + BANDGEO.step * (i + 0.5))) > BANDGEO.step * 0.45) return;
   const info = beatInfo((video.paused ? pausedTime(video.currentTime) : shownTime()) + S.offset / 1000);
@@ -924,6 +953,7 @@ function ampTap(e) {
   const j = ampIndex(k);
   if (j >= 0) S.amps.splice(j, 1); else S.amps.push(ampTime(k));
 }
+BC.el.addEventListener('click', ampTap);
 // Glisser le doigt sur la vidéo : avance ou recule image par image (met en pause), pour viser le pas exact
 (() => {
   let x0 = null, t0 = 0, moved = false;
@@ -937,7 +967,7 @@ function ampTap(e) {
     const t = Math.min(S.dur, Math.max(0, t0 + n * STEP));
     if (Math.abs(t - video.currentTime) > 1e-3) { video.currentTime = t; scrubSound(t); }
   });
-  const end = e => { if (x0 != null && !moved && e.type === 'pointerup') ampTap(e); x0 = null; };
+  const end = () => { x0 = null; };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.style.touchAction = 'pan-y';
 })();

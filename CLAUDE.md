@@ -17,7 +17,8 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.11, 10 déc. 2026)
+## Fonctionnement actuel (v2.12, 10 déc. 2026)
+- Bandeau large à l'écran (v2.12) : canvas `#bandcv` posé sur le bas de `#stagebox`, toute la largeur, même échelle que la vidéo (`layoutWideBand`, `drawWideBand` redessine `drawBand` avec `W` = largeur de l'écran). Les & se touchent sur ce bandeau (`ampTap` au clic). L'export garde le bandeau du canvas (largeur de la vidéo).
 - Contretemps marqués (v2.11) : petits points entre les 8 points du bandeau ; toucher (sans glisser) un petit point marque / démarque le « & » de ce temps pour le 8 affiché (`ampTap`). Les marques sont des instants (`S.amps`, temps + T/2), donc elles restent en place si le 1 ou le tempo changent. Sur un & marqué, grand « & » orange avec l'éclat (`onAmp`). Pas de « & » affiché ailleurs (refusé par Romain). Effacées au chargement d'une nouvelle vidéo.
 - Bandeau : plus de libellé « 8-COUNT » (refusé par Romain), juste « #n ».
 - BPM : petite flèche ⌄ sur la pastille ; le toucher ouvre un menu « Half / Double » avec le tempo obtenu (`#bpmMenu`).
