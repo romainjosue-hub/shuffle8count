@@ -17,7 +17,11 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.12, 10 déc. 2026)
+## Fonctionnement actuel (v2.13, 12 déc. 2026)
+- Choix de Romain sur les maquettes (page Design « 8-Count v2.12 – pistes d'interface ») : lecteur A, aide C, export A en plus petit.
+- Barre de lecture en forme d'onde (v2.13) : canvas `#wave` sous le `<input type=range>` rendu invisible (toute la logique du curseur est gardée). Barres = RMS de `S.pcm` (`wavePeaks`), partie jouée en blanc, tête de lecture orange (`drawWave`, appelé depuis `updateUI`). Temps en dessous. Contrôles un peu resserrés.
+- Aide « & » sans texte (v2.13) : après Set 1, les 3 premières fois et tant qu'aucun & n'a été marqué, un doigt animé tape le petit point entre le 2 et le 3 (`showAmpHint`, `#ampHint`, localStorage `8count.ampHint` / `8count.ampUsed`). Disparaît après ~4 s, à la lecture, à l'export ou dès qu'un & est marqué.
+- Export (v2.13) : la fenêtre s'ouvre sur « Counts : Bottom / Center » (`#exSetup`, mémorisé dans `8count.center`) puis « Export video ». Center : vidéo seule (W×(H−B), sans bandeau), chiffre discret au milieu (12 % du petit côté, ombre, & et 1 en orange, `drawCenterCount`). L'export de secours en temps réel ignore Center.
 - Bandeau large à l'écran (v2.12) : canvas `#bandcv` posé sur le bas de `#stagebox`, toute la largeur, même échelle que la vidéo (`layoutWideBand`, `drawWideBand` redessine `drawBand` avec `W` = largeur de l'écran). Les & se touchent sur ce bandeau (`ampTap` au clic). L'export garde le bandeau du canvas (largeur de la vidéo).
 - Contretemps marqués (v2.11) : petits points entre les 8 points du bandeau ; toucher (sans glisser) un petit point marque / démarque le « & » de ce temps pour le 8 affiché (`ampTap`). Les marques sont des instants (`S.amps`, temps + T/2), donc elles restent en place si le 1 ou le tempo changent. Sur un & marqué, grand « & » orange avec l'éclat (`onAmp`). Pas de « & » affiché ailleurs (refusé par Romain). Effacées au chargement d'une nouvelle vidéo.
 - Bandeau : plus de libellé « 8-COUNT » (refusé par Romain), juste « #n ».

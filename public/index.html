@@ -68,6 +68,15 @@ button.chipb:active { opacity: .6; }
 canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* À l'écran, le bandeau de comptage prend toute la largeur (plus facile de toucher les &) ; l'export garde le bandeau du canvas */
 .bandcv { position: absolute; left: 0; width: 100%; display: block; touch-action: manipulation; }
+/* Aide sans texte : un doigt tape un petit point, qui passe en orange (les premières fois) */
+.amphint { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 5; transition: opacity .3s; }
+.amphint.out { opacity: 0; }
+.amphint .ring { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent); background: rgba(255,159,10,0.18); animation: amp-ring 1.4s ease-out infinite; }
+.amphint .dot { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: amp-dot 1.4s infinite; }
+.amphint .finger { position: absolute; left: -9px; top: 2px; width: 30px; height: 34px; fill: #fff; stroke: #000; stroke-width: 1.2; stroke-linejoin: round; animation: amp-tap 1.4s ease-in-out infinite; }
+@keyframes amp-tap { 0%, 100% { transform: translateY(10px); } 35%, 50% { transform: translateY(0); } }
+@keyframes amp-ring { 0%, 30% { transform: scale(.4); opacity: 0; } 45% { opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+@keyframes amp-dot { 0%, 38% { opacity: 0; } 45%, 90% { opacity: 1; } 100% { opacity: 0; } }
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: linear-gradient(to bottom, rgba(0,0,0,0.86) 55%, rgba(0,0,0,0.55)); }
 .empty .mark { width: 56px; height: 56px; margin-bottom: 4px; }
 .empty h1 { font: 600 22px/1.2 var(--font); letter-spacing: -0.01em; margin: 0; }
@@ -93,10 +102,14 @@ canvas#stage { display: block; width: 100%; height: 100%; object-fit: contain; }
 .pill.accent { background: var(--accent); color: #000; font-weight: 600; }
 
 /* Controls */
-.controls { display: grid; gap: 12px; flex: none; }
-.scrub { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
-.scrub span { font-size: 12px; color: var(--label2); font-variant-numeric: tabular-nums; min-width: 4.2ch; }
-.scrub span:last-child { text-align: right; }
+.controls { display: grid; gap: 8px; flex: none; }
+/* Barre de lecture en forme d'onde (à la SoundCloud) : l'onde est dessinée sous un curseur invisible */
+.scrub { display: grid; gap: 3px; }
+.wavebox { position: relative; height: 34px; }
+.wavebox canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wavebox input[type=range] { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.times { display: flex; justify-content: space-between; }
+.times span { font-size: 11px; color: var(--label2); font-variant-numeric: tabular-nums; }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; --p: 0%; }
 input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #fff var(--p), rgba(255,255,255,0.2) var(--p)); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; margin-top: -5px; box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
@@ -110,13 +123,14 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 .tool svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tool[aria-pressed="true"] .ic { color: var(--accent); background: rgba(255,159,10,0.16); }
 .tool:active .ic, .play:active, .one:active { transform: scale(0.9); }
-.play { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; transition: transform 0.1s; margin-top: -14px; }
+.play { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; transition: transform 0.1s; margin-top: -10px; }
 .play svg { width: 22px; height: 22px; fill: currentColor; }
 .one .ic { background: var(--accent); color: #000; font: 800 19px/1 var(--round); }
 .tool:disabled { opacity: 0.3; }
 
 .seg { display: grid; grid-template-columns: repeat(6, 1fr); padding: 2px; border-radius: 9px; background: var(--fill); }
 .seg button { height: 30px; border-radius: 7px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--label); }
+.seg.two { grid-template-columns: 1fr 1fr; }
 .seg button[aria-pressed="true"] { background: #636366; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
 
 .info { display: flex; align-items: center; gap: 10px; }
@@ -193,6 +207,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
   <div class="stage home" id="stagebox">
     <canvas id="stage" width="720" height="1280" aria-label="Video with beat counts"></canvas>
     <canvas id="bandcv" class="bandcv" hidden></canvas>
+    <div id="ampHint" class="amphint" hidden aria-hidden="true"><span class="ring"></span><span class="dot"></span>
+      <svg class="finger" viewBox="0 0 30 34"><path d="M11 3a3 3 0 0 1 6 0v12l7 2.5c2 .8 2.8 2.6 2.4 4.6L25 30H11L4 20c-1-1.4-.6-3.3.9-4 1.2-.6 2.6-.2 3.4.8L11 20z"/></svg></div>
     <div id="coach" class="coach" hidden role="status">
       <div class="txt"><span class="k" id="coachK"></span><p id="coachP"></p></div>
       <button id="coachSkip">Skip</button>
@@ -213,9 +229,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 
   <div id="controls" class="controls" hidden>
     <div class="scrub">
-      <span id="time">0:00.0</span>
-      <input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Position">
-      <span id="dur">0:00.0</span>
+      <div class="wavebox"><canvas id="wave" aria-hidden="true"></canvas><input id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Position"></div>
+      <div class="times"><span id="time">0:00.0</span><span id="dur">0:00.0</span></div>
     </div>
 
     <div class="main">
@@ -254,6 +269,11 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 <div id="exportSheet" class="sheet" hidden role="dialog" aria-label="Export">
   <div class="grabber"></div>
   <div class="head"><span></span><h2 id="exTitle">Exporting…</h2><button class="textbtn" id="exClose" hidden>Done</button></div>
+  <div id="exSetup" style="display:grid;gap:14px">
+    <div style="display:grid;gap:8px"><span style="font-size:13px;color:var(--label2)">Counts</span>
+      <div class="seg two" role="group" aria-label="Counts position"><button id="posBottom" aria-pressed="true">Bottom</button><button id="posCenter" aria-pressed="false">Center</button></div></div>
+    <button id="exGo" class="big">Export video</button>
+  </div>
   <div id="exProg" class="setting" style="display:grid;gap:10px">
     <div class="bar"><i id="barFill"></i></div>
     <div class="row" style="padding:0"><span id="exText" class="grow center" style="text-align:left">Keep the screen on.</span><button id="cancel" class="textbtn" style="color:var(--red)">Stop</button></div>
@@ -813,7 +833,7 @@ function txt(s, x, y, font, color, align = 'left', base = 'alphabetic') {
 }
 function render(t) {
   // pendant l'export, l'écran montre les images au fur et à mesure qu'elles sont fabriquées
-  if (S.exporting && S.exFrame) { g.drawImage(S.exFrame, 0, 0, W, H); BC.el.hidden = true; return; }
+  if (S.exporting && S.exFrame) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(S.exFrame, 0, 0, W, S.exFrame.height); BC.el.hidden = true; return; }
   drawScene(S.loaded && video.readyState >= 2 ? video : null, t);
   drawWideBand(t);
 }
@@ -842,7 +862,7 @@ function drawWideBand(t) {
   try { drawBand(beatInfo(t + S.offset / 1000)); } finally { g = sg; W = sw; H = sh; BANDWIDE = false; }
   BANDGEO.wide = true;
 }
-function drawScene(img, t) {
+function drawScene(img, t, center) {
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
   if (img) {
     g.save();
@@ -851,13 +871,24 @@ function drawScene(img, t) {
     g.restore();
     if (S.mirror) drawLR();
   } else placeholder(S.loaded && !S.drawRate ? 'Loading video…' : '');
+  if (center) { drawCenterCount(beatInfo(t + S.offset / 1000)); return; }
   drawBand(beatInfo(t + S.offset / 1000));
   if (S.card) drawCard(S.card);
 }
 // même dessin sur un autre canvas (export), à la vitesse r
-function drawSceneTo(ctx, img, t, r) {
-  const sv = g; g = ctx; S.drawRate = r;
-  try { drawScene(img, t); } finally { g = sv; S.drawRate = 0; }
+function drawSceneTo(ctx, img, t, r, center) {
+  const sv = g, sh = H; g = ctx; S.drawRate = r;
+  if (center) H = H - B; // vidéo seule, sans bandeau
+  try { drawScene(img, t, center); } finally { g = sv; H = sh; S.drawRate = 0; }
+}
+// Export « Center » : un chiffre discret au milieu de la vidéo (la barre du lecteur Photos cache le bas)
+function drawCenterCount(info) {
+  if (!info || info.intro) return;
+  const size = Math.round(Math.min(W, H) * 0.12);
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = size * 0.25; g.shadowOffsetY = size * 0.03;
+  drawNumber(info, VR.x + VR.w / 2, VR.y + VR.h / 2, size);
+  g.restore();
 }
 function placeholder(label) {
   const grd = g.createLinearGradient(0, VR.y, 0, VR.y + VR.h);
@@ -954,7 +985,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.12';
+const APP_VERSION = '2.13';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -1000,6 +1031,7 @@ function updateUI(t) {
   $('#time').textContent = fmt(t); $('#dur').textContent = fmt(S.dur);
   if (!scrubbing) $('#scrub').value = Math.round(t / (S.dur || 1) * 1000);
   $('#scrub').style.setProperty('--p', ($('#scrub').value / 10) + '%');
+  drawWave(scrubbing ? $('#scrub').value / 1000 : t / (S.dur || 1));
   const info = beatInfo(t + S.offset / 1000);
   const cur = info && !info.intro ? info.eight : 0;
   document.querySelectorAll('#eights .chip').forEach(c => c.classList.toggle('now', +c.dataset.n === cur));
@@ -1385,7 +1417,22 @@ $('#one').onclick = () => {
   S.oneDown = 0;
   setGrid(t, S.T); S.k1 = nearestIndex(S.beats, t); S.manual = true;
   showOne('1 set', true);
+  setTimeout(showAmpHint, 1400);
 };
+// Les 3 premières fois qu'on pose le 1 (tant qu'aucun & n'a été marqué), un doigt montre où toucher
+function showAmpHint() {
+  let n = 0, used = false;
+  try { n = +(localStorage.getItem('8count.ampHint') || 0); used = localStorage.getItem('8count.ampUsed') === '1'; } catch (e) {}
+  if (used || n >= 3 || !BANDGEO || !BANDGEO.wide || BC.el.hidden || S.exporting) return;
+  try { localStorage.setItem('8count.ampHint', String(n + 1)); } catch (e) {}
+  const el = $('#ampHint'), rc = BC.el.getBoundingClientRect(), box = $('#stagebox').getBoundingClientRect(), k = rc.width / BC.w;
+  el.style.left = (rc.left - box.left + (BANDGEO.x0 + BANDGEO.step * 1.5) * k) + 'px'; // entre le 2 et le 3
+  el.style.top = (rc.top - box.top + rc.height * 0.47) + 'px';
+  el.classList.remove('out'); el.hidden = false;
+  clearTimeout(showAmpHint.t);
+  showAmpHint.t = setTimeout(hideAmpHint, 4300);
+}
+function hideAmpHint() { const el = $('#ampHint'); el.classList.add('out'); setTimeout(() => { el.hidden = true; }, 320); }
 $('#prevBeat').onclick = () => { if (S.k1 > 0) { S.k1--; showOne('1 moved earlier'); } };
 $('#nextBeat').onclick = () => { if (S.k1 < S.beats.length - 1) { S.k1++; showOne('1 moved later'); } };
 
@@ -1417,7 +1464,7 @@ function setPlayIcon() {
 video.addEventListener('play', setPlayIcon); video.addEventListener('pause', setPlayIcon);
 // La vidéo ne joue que si Romain l'a demandé (ou pendant l'analyse / l'export) : iOS relance parfois
 // une lecture tout seul après l'analyse.
-function userPlay() { S.userPlay = true; return video.play().catch(() => { S.userPlay = false; }); }
+function userPlay() { if (!$('#ampHint').hidden) hideAmpHint(); S.userPlay = true; return video.play().catch(() => { S.userPlay = false; }); }
 const stray = () => { if (!S.userPlay && !S.internalPlay && !S.exporting && !S.listening) video.pause(); };
 video.addEventListener('play', stray); video.addEventListener('playing', stray);
 video.addEventListener('pause', () => { if (!S.exporting) S.userPlay = false; });
@@ -1439,6 +1486,8 @@ function ampTap(e) {
   S.amps = S.amps || [];
   const j = ampIndex(k);
   if (j >= 0) S.amps.splice(j, 1); else S.amps.push(ampTime(k));
+  try { localStorage.setItem('8count.ampUsed', '1'); } catch (e) {}
+  if (!$('#ampHint').hidden) hideAmpHint();
 }
 BC.el.addEventListener('click', ampTap);
 // Glisser le doigt sur la vidéo : avance ou recule image par image (met en pause), pour viser le pas exact
@@ -1492,6 +1541,40 @@ function scrubSound(t) {
   src.start(now, Math.max(0, Math.min(t + S.offset / 1000, b.duration - len)), len);
 }
 let scrubbing = false;
+// ---- Onde de la barre de lecture : une barre par ~3 px, hauteur = volume (RMS) du son à cet endroit
+const WV = { el: $('#wave'), peaks: null, pcm: null, n: 0, last: -1, key: '' };
+WV.ctx = WV.el.getContext('2d');
+function wavePeaks(n) {
+  const p = S.pcm, out = new Float32Array(n);
+  if (!p) { out.fill(0.35); return out; }
+  const x = p.chs[0], seg = Math.floor(x.length / n) || 1;
+  let mx = 1e-9;
+  for (let i = 0; i < n; i++) {
+    let s = 0; const a = i * seg, b = Math.min(x.length, a + seg);
+    for (let j = a; j < b; j += 4) s += x[j] * x[j];
+    out[i] = Math.sqrt(s / Math.max(1, (b - a) / 4)); if (out[i] > mx) mx = out[i];
+  }
+  for (let i = 0; i < n; i++) out[i] = 0.12 + 0.88 * Math.pow(out[i] / mx, 0.8);
+  return out;
+}
+function drawWave(frac) {
+  const el = WV.el, dpr = Math.min(3, window.devicePixelRatio || 1), cw = el.clientWidth, ch = el.clientHeight;
+  if (!cw || !ch) return;
+  const key = [cw, ch, dpr].join();
+  if (key !== WV.key) { WV.key = key; el.width = Math.round(cw * dpr); el.height = Math.round(ch * dpr); WV.peaks = null; }
+  const n = Math.max(24, Math.floor(cw / 3));
+  if (!WV.peaks || WV.pcm !== S.pcm || WV.n !== n) { WV.peaks = wavePeaks(n); WV.pcm = S.pcm; WV.n = n; WV.last = -1; }
+  if (Math.abs(frac - WV.last) < 0.0005) return;
+  WV.last = frac;
+  const c = WV.ctx, w = el.width, h = el.height, bw = w / n;
+  c.clearRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) {
+    const bh = Math.max(2 * dpr, WV.peaks[i] * (h - 8 * dpr));
+    c.fillStyle = (i + 0.5) / n <= frac ? '#ffffff' : '#48484a';
+    c.fillRect(i * bw + bw * 0.18, (h - bh) / 2, bw * 0.64, bh);
+  }
+  c.fillStyle = ACC; c.fillRect(Math.round(frac * w - dpr), 0, 2 * dpr, h); // tête de lecture
+}
 const scrub = $('#scrub');
 scrub.addEventListener('pointerdown', scrubPrime); scrub.addEventListener('touchstart', scrubPrime, { passive: true });
 scrub.addEventListener('input', () => { scrubbing = true; const t = scrub.value / 1000 * S.dur; video.currentTime = t; scrubSound(t); });
@@ -1523,7 +1606,24 @@ function openSheet(id, back) { $(id).hidden = false; $(back).hidden = false; }
 function closeSheets() { if (S.exporting) return; ['#settings', '#setBack', '#exportSheet'].forEach(s => $(s).hidden = true); }
 $('#bpm').onclick = () => openSheet('#settings', '#setBack');
 $('#tapFallback').onclick = () => { openSheet('#settings', '#setBack'); if (!S.tapping) $('#tapMode').click(); };
-$('#openExport').onclick = () => { if (S.exporting || !S.loaded || S.busy) return; video.pause(); if (G.step) guide(0, true); doExport(); };
+// Export : la fenêtre s'ouvre d'abord sur le choix de la position des chiffres (gardé d'une fois sur l'autre)
+function setCountPos(center) {
+  S.center = center;
+  $('#posBottom').setAttribute('aria-pressed', String(!center)); $('#posCenter').setAttribute('aria-pressed', String(center));
+  try { localStorage.setItem('8count.center', center ? '1' : '0'); } catch (e) {}
+}
+try { S.center = localStorage.getItem('8count.center') === '1'; } catch (e) { S.center = false; }
+$('#posBottom').onclick = () => setCountPos(false); $('#posCenter').onclick = () => setCountPos(true);
+$('#openExport').onclick = () => {
+  if (S.exporting || !S.loaded || S.busy) return;
+  video.pause(); if (G.step) guide(0, true);
+  if (!$('#ampHint').hidden) hideAmpHint();
+  setCountPos(!!S.center);
+  $('#exTitle').textContent = 'Export at ' + Math.round(S.speed * 100) + '%';
+  $('#exSetup').hidden = false; $('#exProg').hidden = true; $('#result').hidden = true; $('#exClose').hidden = false; $('#saveMsg').textContent = '';
+  $('#exportSheet').hidden = false;
+};
+$('#exGo').onclick = () => { $('#exSetup').hidden = true; doExport(); };
 document.querySelectorAll('.close, .backdrop').forEach(el => el.onclick = closeSheets);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
 
@@ -1623,7 +1723,7 @@ function showExport(p) {
 async function exportOffline(r) {
   if (!window.VideoEncoder) throw new Error('noencoder');
   const M = await loadMB();
-  if (!(await M.canEncodeVideo('avc', { width: W, height: H, bitrate: 3.5e6 }))) throw new Error('noavc');
+  if (!(await M.canEncodeVideo('avc', { width: W, height: S.center ? H - B : H, bitrate: 3.5e6 }))) throw new Error('noavc');
   const input = new M.Input({ source: new M.BlobSource(S.file), formats: [M.MP4, M.QTFF] });
   let out = null;
   try {
@@ -1645,7 +1745,8 @@ async function exportOffline(r) {
     if (S.cancel) return null;
     showExport(0.04);
     out = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new M.BufferTarget() });
-    const exc = document.createElement('canvas'); exc.width = W; exc.height = H;
+    const center = !!S.center, EH = center ? H - B : H;
+    const exc = document.createElement('canvas'); exc.width = W; exc.height = EH;
     const ectx = exc.getContext('2d');
     const vsrc = new M.CanvasSource(exc, { codec: 'avc', bitrate: 3.5e6, keyFrameInterval: 2 });
     out.addVideoTrack(vsrc, { frameRate: FPS });
@@ -1669,7 +1770,7 @@ async function exportOffline(r) {
     let i = 0;
     for await (const wc of frames) {
       if (S.cancel || i >= N) break;
-      drawSceneTo(ectx, wc ? wc.canvas : null, i / FPS * r, r);
+      drawSceneTo(ectx, wc ? wc.canvas : null, i / FPS * r, r, center);
       S.exFrame = exc;
       await vsrc.add(i / FPS, 1 / FPS);
       i++;
@@ -1729,7 +1830,7 @@ async function exportRealtime(r) {
 async function doExport() {
   if (!S.loaded) return;
   const r = S.speed, pct = Math.round(r * 100);
-  $('#exportSheet').hidden = false;
+  $('#exportSheet').hidden = false; $('#exSetup').hidden = true;
   S.exporting = true; S.cancel = false; S.loopOn = false; video.pause(); enableAll();
   $('#exTitle').textContent = 'Exporting at ' + pct + '%'; $('#exClose').hidden = true; $('#result').hidden = true; $('#exProg').hidden = false; $('#saveMsg').textContent = '';
   showExport(0);
