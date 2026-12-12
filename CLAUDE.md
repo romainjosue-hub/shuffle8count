@@ -17,7 +17,8 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.14, 12 déc. 2026)
+## Fonctionnement actuel (v2.15, 12 déc. 2026)
+- Onde discrète (v2.15, choix laissé à Claude par Romain) : au repos, barres grises et à 60 % de hauteur ; blanches et pleine hauteur pendant qu'on la touche (`scrubbing`). Pour que les 8 points restent le repère principal.
 - Moitié de tempo par le mouvement (v2.14) : `motionSaysHalf` exige aussi `a2 > 0.25`. Mesures a2 : NSYNC 0,5x 0,33 (diviser) ; danseurs 112 BPM 0,21 et vidéo du 12 déc. 0,18 (garder).
 - Tempo (v2.14) : dans `analyseSignal`, un multiple qui n'est pas une octave (×3/4, ×4/3, ×2/3, ×3/2) doit faire 1,2× mieux que le meilleur (au lieu de 1,04×). Cas réel : vidéo de Romain « ScreenRecording_12-12-2026_00-33-29 » (musique syncopée, 105 BPM) lue 140 BPM.
 - Première image (v2.14) : iPhone n'affiche rien avant une 1re lecture ; `makePoster()` décode la 1re image avec Mediabunny et le canvas la montre tant que la vidéo n'a jamais été lue et reste au début (`S.poster`, `S.sawFrame`).

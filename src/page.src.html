@@ -521,7 +521,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.14';
+const APP_VERSION = '2.15';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -1121,13 +1121,16 @@ function drawWave(frac) {
   if (key !== WV.key) { WV.key = key; el.width = Math.round(cw * dpr); el.height = Math.round(ch * dpr); WV.peaks = null; }
   const n = Math.max(24, Math.floor(cw / 3));
   if (!WV.peaks || WV.pcm !== S.pcm || WV.n !== n) { WV.peaks = wavePeaks(n); WV.pcm = S.pcm; WV.n = n; WV.last = -1; }
-  if (Math.abs(frac - WV.last) < 0.0005) return;
-  WV.last = frac;
+  // Au repos, l'onde reste discrète (gris, plus basse) ; elle s'allume quand on la touche.
+  const act = scrubbing ? 1 : 0;
+  if (Math.abs(frac - WV.last) < 0.0005 && act === WV.act) return;
+  WV.last = frac; WV.act = act;
   const c = WV.ctx, w = el.width, h = el.height, bw = w / n;
   c.clearRect(0, 0, w, h);
   for (let i = 0; i < n; i++) {
-    const bh = Math.max(2 * dpr, WV.peaks[i] * (h - 8 * dpr));
-    c.fillStyle = (i + 0.5) / n <= frac ? '#ffffff' : '#48484a';
+    const bh = Math.max(2 * dpr, WV.peaks[i] * (h - 8 * dpr) * (act ? 1 : 0.6));
+    const played = (i + 0.5) / n <= frac;
+    c.fillStyle = act ? (played ? '#ffffff' : '#48484a') : (played ? '#8e8e93' : '#3a3a3c');
     c.fillRect(i * bw + bw * 0.18, (h - bh) / 2, bw * 0.64, bh);
   }
   c.fillStyle = ACC; c.fillRect(Math.round(frac * w - dpr), 0, 2 * dpr, h); // tête de lecture
