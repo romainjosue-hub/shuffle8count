@@ -263,7 +263,10 @@ function analyseSignal(x, sr, dur) {
     const f = fineTempo(A.env, A.fps, A.off, T);
     const g = refineGrid(A.env, A.fps, A.off, f.t0, f.T, dur);
     const s = gridStrength(A.env, A.fps, A.off, g.t0, g.T, dur);
-    if (s > bs * 1.04) { bs = s; best = g; }
+    // ×3/2, ×4/3… (pas une octave) : seulement s'ils sont nettement meilleurs. Sinon une musique syncopée
+    // (rythme 3+3+2) fait choisir un faux tempo (105 BPM lu 140, déc. 2026).
+    const octave = m === 1 || m === 0.5 || m === 2;
+    if (s > bs * (octave ? 1.04 : 1.2)) { bs = s; best = g; }
   }
   // Si les basses tapent aussi au milieu de chaque temps, le vrai tempo est le double
   for (let i = 0; i < 2 && 120 / best.T <= 160; i++) {
