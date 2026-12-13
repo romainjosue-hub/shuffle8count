@@ -17,7 +17,9 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.15, 12 déc. 2026)
+## Fonctionnement actuel (v2.16, 13 déc. 2026)
+- Réglages gardés par vidéo (v2.16) : localStorage `8count.videos`, clé = nom|taille|durée×10 (`videoKey`). On garde T, 1er temps, instant du 1, `manual`, `amps`, vitesse, miroir (60 vidéos max). Sauvegarde automatique toutes les secondes si quelque chose a changé (`saveSettings`). Au rechargement d'une vidéo connue : son décodé (pour l'onde et l'export) mais analyse du tempo et des mouvements sautée (`applySettings`), toast « Settings restored ». `S.A` reste vide dans ce cas (Half/Double ne recale pas).
+- Export à plusieurs vitesses (v2.16, choix de Romain : une vidéo par vitesse) : rangée « Speeds » dans `#exSetup` (`S.exSpeeds`, au moins une), « Export N videos » ; les vidéos sont faites l'une après l'autre (`doExport`), `S.results` ; « Save N Videos » les partage toutes d'un coup sur iPhone (`navigator.share({files})`).
 - Onde discrète (v2.15, choix laissé à Claude par Romain) : au repos, barres grises et à 60 % de hauteur ; blanches et pleine hauteur pendant qu'on la touche (`scrubbing`). Pour que les 8 points restent le repère principal.
 - Moitié de tempo par le mouvement (v2.14) : `motionSaysHalf` exige aussi `a2 > 0.25`. Mesures a2 : NSYNC 0,5x 0,33 (diviser) ; danseurs 112 BPM 0,21 et vidéo du 12 déc. 0,18 (garder).
 - Tempo (v2.14) : dans `analyseSignal`, un multiple qui n'est pas une octave (×3/4, ×4/3, ×2/3, ×3/2) doit faire 1,2× mieux que le meilleur (au lieu de 1,04×). Cas réel : vidéo de Romain « ScreenRecording_12-12-2026_00-33-29 » (musique syncopée, 105 BPM) lue 140 BPM.

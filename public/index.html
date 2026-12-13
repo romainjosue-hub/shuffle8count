@@ -124,6 +124,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 .seg { display: grid; grid-template-columns: repeat(6, 1fr); padding: 2px; border-radius: 9px; background: var(--fill); }
 .seg button { height: 30px; border-radius: 7px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--label); }
 .seg.three { grid-template-columns: 1fr 1fr 1fr; }
+.seg.six { grid-template-columns: repeat(6, 1fr); }
+.seg.six button { font-size: 14px; padding-left: 0; padding-right: 0; }
 .seg button[aria-pressed="true"] { background: #636366; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
 
 .info { display: flex; align-items: center; gap: 10px; }
@@ -267,7 +269,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 <div id="helpSheet" class="sheet" hidden role="dialog" aria-labelledby="helpTitle">
   <div class="grabber"></div>
   <div class="head"><span></span><h2 id="helpTitle">How it works</h2><button class="textbtn close">Done</button></div>
-  <div class="help"><div class="hitem" data-since="2.9"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M11 8.5l2-1.5v10"/></svg></div><div><b>Set the 1 <em class="newtag">New</em></b><p>Pause where the first step lands, then tap 1. All the counts follow.</p></div></div><div class="hitem" data-since="2.11"><div class="hic"><span class="hdots" aria-hidden="true"><i></i><b></b><i></i><b class="on"></b><i></i></span></div><div><b>Steps on the “&amp;” <em class="newtag">New</em></b><p>Tap the small dot between two beats. It turns orange and the “&amp;” shows up.</p></div></div><div class="hitem" data-since="2.14"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10"/></svg></div><div><b>Hear the music while you seek <em class="newtag">New</em></b><p>Drag the sound wave. Slide your finger down as you drag to go slower.</p></div></div><div class="hitem" data-since="2.6"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></div><div><b>Frame by frame <em class="newtag">New</em></b><p>Swipe left or right on the video.</p></div></div><div class="hitem" data-since="2.11"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div><div><b>Wrong tempo? <em class="newtag">New</em></b><p>Tap the BPM at the top to halve or double it.</p></div></div><div class="hitem" data-since="2.14"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 10v4M9 18h6"/></svg></div><div><b>Counts in the video <em class="newtag">New</em></b><p>When you export, put the counts at the bottom, in the middle, or both.</p></div></div></div>
+  <div class="help"><div class="hitem" data-since="2.9"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M11 8.5l2-1.5v10"/></svg></div><div><b>Set the 1 <em class="newtag">New</em></b><p>Pause where the first step lands, then tap 1. All the counts follow.</p></div></div><div class="hitem" data-since="2.11"><div class="hic"><span class="hdots" aria-hidden="true"><i></i><b></b><i></i><b class="on"></b><i></i></span></div><div><b>Steps on the “&amp;” <em class="newtag">New</em></b><p>Tap the small dot between two beats. It turns orange and the “&amp;” shows up.</p></div></div><div class="hitem" data-since="2.14"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10"/></svg></div><div><b>Hear the music while you seek <em class="newtag">New</em></b><p>Drag the sound wave. Slide your finger down as you drag to go slower.</p></div></div><div class="hitem" data-since="2.6"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></div><div><b>Frame by frame <em class="newtag">New</em></b><p>Swipe left or right on the video.</p></div></div><div class="hitem" data-since="2.11"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div><div><b>Wrong tempo? <em class="newtag">New</em></b><p>Tap the BPM at the top to halve or double it.</p></div></div><div class="hitem" data-since="2.16"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg></div><div><b>Your settings are kept <em class="newtag">New</em></b><p>Open a video again: its tempo, 1, “&amp;” and speed come back.</p></div></div><div class="hitem" data-since="2.16"><div class="hic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 10v4M9 18h6"/></svg></div><div><b>Counts in the video <em class="newtag">New</em></b><p>When you export, put the counts at the bottom, in the middle, or both. Pick several speeds to get one video per speed.</p></div></div></div>
 </div>
 <div id="settings" class="sheet" hidden role="dialog" aria-label="Tap the beat">
   <div class="grabber"></div>
@@ -285,6 +287,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
   <div id="exSetup" style="display:grid;gap:14px">
     <div style="display:grid;gap:8px"><span style="font-size:13px;color:var(--label2)">Counts</span>
       <div class="seg three" role="group" aria-label="Counts position"><button id="posBottom" aria-pressed="true">Bottom</button><button id="posCenter" aria-pressed="false">Center</button><button id="posBoth" aria-pressed="false">Both</button></div></div>
+    <div style="display:grid;gap:8px"><span style="font-size:13px;color:var(--label2)">Speeds</span>
+      <div class="seg six" id="exSpeeds" role="group" aria-label="Speeds to export"></div></div>
     <button id="exGo" class="big">Export video</button>
   </div>
   <div id="exProg" class="setting" style="display:grid;gap:10px">
@@ -1011,7 +1015,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.15';
+const APP_VERSION = '2.16';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -1121,6 +1125,36 @@ async function makePoster(file) {
     return c;
   } catch (e) { return null; } finally { try { input && input.dispose && input.dispose(); } catch (e) {} }
 }
+// ---- Réglages gardés par vidéo (dans le navigateur) : tempo, 1, &, vitesse, miroir.
+// Une vidéo est reconnue par son nom, sa taille et sa durée. Les 60 dernières sont gardées.
+const SETKEY = '8count.videos';
+function videoKey() { return [S.file && S.file.name, S.file && S.file.size, Math.round((S.dur || 0) * 10)].join('|'); }
+function readStore() { try { return JSON.parse(localStorage.getItem(SETKEY) || '{}'); } catch (e) { return {}; } }
+function loadSettings() {
+  const v = readStore()[videoKey()];
+  return v && v.T > 0.15 && v.T < 3 ? v : null;
+}
+function applySettings(v) {
+  setGrid(v.t0, v.T);
+  S.k1 = nearestIndex(S.beats, v.one); S.manual = !!v.manual; S.amps = Array.isArray(v.amps) ? v.amps.slice() : [];
+  if (v.speed) { S.speed = v.speed; buildSpeeds(); applyRate(); }
+  S.mirror = !!v.mirror; $('#mirror').setAttribute('aria-pressed', String(S.mirror));
+  refreshEights();
+}
+function saveSettings() {
+  if (!S.settingsReady || !S.beats.length || !S.file) return;
+  const st = readStore();
+  st[videoKey()] = { T: S.T, t0: S.beats[0], one: S.beats[S.k1], manual: !!S.manual, amps: S.amps || [], speed: S.speed, mirror: !!S.mirror, at: Date.now() };
+  const keys = Object.keys(st).sort((a, b) => (st[b].at || 0) - (st[a].at || 0));
+  keys.slice(60).forEach(k => delete st[k]);
+  try { localStorage.setItem(SETKEY, JSON.stringify(st)); } catch (e) {}
+}
+// sauvegarde légère : on regarde toutes les secondes si quelque chose a changé
+setInterval(() => {
+  if (!S.settingsReady || S.busy) return;
+  const sig = [S.T, S.beats[0], S.k1, (S.amps || []).join(), S.speed, S.mirror, S.manual].join('|');
+  if (sig !== S.lastSig) { S.lastSig = sig; saveSettings(); }
+}, 1000);
 function setBusy(on) { S.busy = on; $('.app').classList.toggle('busy', on); if (!on) { S.userPlay = false; S.internalPlay = false; video.pause(); video.muted = false; } }
 async function loadFile(file) {
   if (!file || S.exporting || S.busy) return;
@@ -1128,7 +1162,7 @@ async function loadFile(file) {
   if (S.url) URL.revokeObjectURL(S.url);
   S.url = URL.createObjectURL(file); S.file = file; S.pcm = null; S.exFrame = null;
   S.name = (file.name || 'choreo').replace(/\.[^.]+$/, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'choreo';
-  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null; S.manual = false; S.amps = []; S.poster = null; S.sawFrame = false;
+  S.loaded = false; S.beats = []; S.loopOn = false; S.via = ''; S.flip = null; S.manual = false; S.amps = []; S.poster = null; S.sawFrame = false; S.settingsReady = false;
   loadMB().catch(() => {}); // préchargé pour l'analyse et l'export
   message(''); refreshEights();
   video.src = S.url;
@@ -1147,19 +1181,28 @@ async function loadFile(file) {
   makePoster(file).then(c => { if (S.file === file) S.poster = c; });
   applyRate(); enableAll();
   try {
-    const res = await getAudio(file, p => setLoading(0.03 + 0.32 * p, 0.38));
+    const saved = loadSettings();
+    const res = await getAudio(file, p => setLoading(0.03 + 0.32 * p, saved ? 0.9 : 0.38));
     S.via = res.via;
-    setLoading(0.36, 0.44);
-    await sleep(20);
-    useSamples(res.x, res.sr);
-    // Le son ne distingue pas une musique à 112 BPM de la même musique ralentie à 50 % (56 BPM) :
-    // on regarde le rythme des mouvements du danseur pour trancher.
-    setLoading(0.45, 0.5);
-    try { const m = await motionScan(p => setLoading(0.45 + 0.5 * p, 0.45 + 0.5 * Math.min(1, p + 0.1))); if (m && motionSaysHalf(m)) halveTempo(); } catch (e) {}
-    await finishLoading();
-    setBusy(false);
-    toast(Math.round(60 / S.T) + ' BPM');
-    guide(2);
+    if (saved) {
+      // vidéo déjà travaillée : on reprend son tempo, son 1, ses & et sa vitesse, sans refaire l'analyse
+      applySettings(saved);
+      await finishLoading(); setBusy(false);
+      toast('Settings restored · ' + Math.round(60 / S.T) + ' BPM', 1800);
+    } else {
+      setLoading(0.36, 0.44);
+      await sleep(20);
+      useSamples(res.x, res.sr);
+      // Le son ne distingue pas une musique à 112 BPM de la même musique ralentie à 50 % (56 BPM) :
+      // on regarde le rythme des mouvements du danseur pour trancher.
+      setLoading(0.45, 0.5);
+      try { const m = await motionScan(p => setLoading(0.45 + 0.5 * p, 0.45 + 0.5 * Math.min(1, p + 0.1))); if (m && motionSaysHalf(m)) halveTempo(); } catch (e) {}
+      await finishLoading();
+      setBusy(false);
+      toast(Math.round(60 / S.T) + ' BPM');
+      guide(2);
+    }
+    S.settingsReady = true;
   } catch (e) {
     await finishLoading();
     setBusy(false);
@@ -1709,10 +1752,23 @@ $('#openExport').onclick = () => {
   video.pause(); if (G.step) guide(0, true);
   S.ampPulse = 0;
   setCountPos(S.countPos || 'bottom');
-  $('#exTitle').textContent = 'Export at ' + Math.round(S.speed * 100) + '%';
+  $('#exTitle').textContent = 'Export';
+  S.exSpeeds = new Set([Math.round(S.speed * 100)]); buildExSpeeds();
   $('#exSetup').hidden = false; $('#exProg').hidden = true; $('#result').hidden = true; $('#exClose').hidden = false; $('#saveMsg').textContent = '';
   $('#exportSheet').hidden = false;
 };
+// Plusieurs vitesses cochées = une vidéo par vitesse, exportées l'une après l'autre
+function buildExSpeeds() {
+  const box = $('#exSpeeds'); box.innerHTML = '';
+  SPEEDS.forEach(p => {
+    const b = document.createElement('button'); b.textContent = p + '%';
+    b.setAttribute('aria-pressed', String(S.exSpeeds.has(p)));
+    b.onclick = () => { if (S.exSpeeds.has(p)) { if (S.exSpeeds.size > 1) S.exSpeeds.delete(p); } else S.exSpeeds.add(p); buildExSpeeds(); };
+    box.appendChild(b);
+  });
+  const n = S.exSpeeds.size;
+  $('#exGo').textContent = n > 1 ? `Export ${n} videos` : 'Export video';
+}
 $('#exGo').onclick = () => { $('#exSetup').hidden = true; doExport(); };
 document.querySelectorAll('.close, .backdrop').forEach(el => el.onclick = closeSheets);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
@@ -1919,27 +1975,35 @@ async function exportRealtime(r) {
 
 async function doExport() {
   if (!S.loaded) return;
-  const r = S.speed, pct = Math.round(r * 100);
+  const list = [...(S.exSpeeds && S.exSpeeds.size ? S.exSpeeds : new Set([Math.round(S.speed * 100)]))].sort((a, b) => a - b);
   $('#exportSheet').hidden = false; $('#exSetup').hidden = true;
   S.exporting = true; S.cancel = false; S.loopOn = false; video.pause(); enableAll();
-  $('#exTitle').textContent = 'Exporting at ' + pct + '%'; $('#exClose').hidden = true; $('#result').hidden = true; $('#exProg').hidden = false; $('#saveMsg').textContent = '';
-  showExport(0);
+  $('#exClose').hidden = true; $('#result').hidden = true; $('#exProg').hidden = false; $('#saveMsg').textContent = '';
   let wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
-  let res = null, failed = false;
-  try { res = await exportOffline(r); }
-  catch (e) {
-    console.warn('Offline export failed, recording instead:', e);
-    if (!S.cancel) { try { res = await exportRealtime(r); } catch (e2) { console.warn(e2); failed = true; } }
+  const results = []; let failed = false;
+  for (let k = 0; k < list.length && !S.cancel; k++) {
+    const pct = list[k], r = pct / 100;
+    $('#exTitle').textContent = `Exporting at ${pct}%` + (list.length > 1 ? ` · ${k + 1} of ${list.length}` : '');
+    showExport(0);
+    let res = null;
+    try { res = await exportOffline(r); }
+    catch (e) {
+      console.warn('Offline export failed, recording instead:', e);
+      if (!S.cancel) { try { res = await exportRealtime(r); } catch (e2) { console.warn(e2); failed = true; } }
+    }
+    if (res) results.push({ blob: res.blob, ext: res.ext, name: `${S.name}_shuffle_${pct}.${res.ext}` });
+    else if (!S.cancel) break;
   }
   try { wake && wake.release(); } catch (e) {}
   S.exporting = false; S.exFrame = null; EX = null; S.card = null; applyRate(); enableAll();
   $('#exProg').hidden = true; $('#exClose').hidden = false;
-  if (S.cancel) { $('#exportSheet').hidden = true; return; }
-  if (!res) { $('#exTitle').textContent = failed ? 'This browser can’t export video' : 'Export failed'; return; }
-  S.blob = res.blob; S.ext = res.ext;
-  S.fileName = `${S.name}_shuffle_${pct}.${S.ext}`;
-  $('#exTitle').textContent = 'Video ready'; $('#result').hidden = false;
-  $('#saveMsg').textContent = `${(S.blob.size / 1048576).toFixed(1)} MB · ${S.ext.toUpperCase()}`;
+  if (S.cancel && !results.length) { $('#exportSheet').hidden = true; return; }
+  if (!results.length) { $('#exTitle').textContent = failed ? 'This browser can’t export video' : 'Export failed'; return; }
+  S.results = results;
+  const n = results.length, mb = results.reduce((a, x) => a + x.blob.size, 0) / 1048576;
+  $('#exTitle').textContent = n > 1 ? `${n} videos ready` : 'Video ready'; $('#result').hidden = false;
+  $('#save').textContent = n > 1 ? `Save ${n} Videos` : 'Save Video';
+  $('#saveMsg').textContent = `${mb.toFixed(1)} MB · ${results.map(x => x.name.match(/_(\d+)\./)[1] + '%').join(' · ')}`;
 }
 $('#listen').onclick = listenAnalyse;
 $('#exClose').onclick = () => { $('#exportSheet').hidden = true; };
@@ -1949,31 +2013,36 @@ $('#cancel').onclick = () => { S.cancel = true; video.pause(); if (S.onStop) S.o
 let DL = null;
 try { if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }).catch(() => {}); } catch (e) {}
 $('#save').onclick = async () => {
-  if (!S.blob) return;
+  const items = S.results || [];
+  if (!items.length) return;
   const msg = $('#saveMsg');
   if (DL) {
-    try { await DL.save({ filename: S.fileName, data: S.blob }); msg.textContent = 'Saved.'; return; }
+    try { for (const it of items) await DL.save({ filename: it.name, data: it.blob }); msg.textContent = 'Saved.'; return; }
     catch (e) {
       if (e && e.code === 'declined') { msg.textContent = 'Cancelled.'; return; }
       if (e && e.code === 'rate_limited') { msg.textContent = 'A save prompt is already open.'; return; }
     }
   }
-  // iPhone / iPad: the share sheet offers “Save Video” straight to Photos
+  // iPhone / iPad : la feuille de partage propose « Enregistrer les vidéos » directement dans Photos, toutes d'un coup
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (ios && navigator.canShare) {
-    const file = new File([S.blob], S.fileName, { type: S.ext === 'mp4' ? 'video/mp4' : 'video/webm' });
-    if (navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); msg.textContent = 'Done.'; return; }
+    const files = items.map(it => new File([it.blob], it.name, { type: it.ext === 'mp4' ? 'video/mp4' : 'video/webm' }));
+    if (navigator.canShare({ files })) {
+      try { await navigator.share({ files }); msg.textContent = 'Done.'; return; }
       catch (e) { if (e && e.name === 'AbortError') { msg.textContent = 'Cancelled.'; return; } }
     }
   }
   try {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(S.blob); a.download = S.fileName;
-    document.body.appendChild(a); a.click(); a.remove();
-    msg.textContent = 'Download started.';
+    for (const it of items) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(it.blob); a.download = it.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      await sleep(400);
+    }
+    msg.textContent = items.length > 1 ? 'Downloads started.' : 'Download started.';
   } catch (e) { msg.textContent = 'Saving isn’t possible in this browser.'; }
 };
+
 
 // ---------- Step-by-step guide (shown until finished or skipped) ----------
 const G = { step: 0 };
