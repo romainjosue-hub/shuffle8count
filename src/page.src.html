@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -35,7 +35,7 @@
 @media (display-mode: standalone) { .app { padding-top: calc(env(safe-area-inset-top) + 20px); } }
 html.standalone .app { padding-top: calc(env(safe-area-inset-top) + 20px); }
 html, body { height: 100%; margin: 0; background: var(--bg); color: var(--label); }
-body { font: 400 17px/1.3 var(--font); letter-spacing: -0.01em; overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+body { position: fixed; inset: 0; font: 400 17px/1.3 var(--font); letter-spacing: -0.01em; overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 :where(button, label[role=button]) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:disabled { opacity: 0.3; cursor: default; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
@@ -525,7 +525,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.16';
+const APP_VERSION = '2.17';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -563,6 +563,15 @@ function checkTime(t) {
   }
 }
 video.addEventListener('timeupdate', () => checkTime(video.currentTime));
+// Après une rotation (paysage puis portrait), iPhone peut laisser la page décalée ou zoomée : les touchers tombent
+// alors à côté des boutons. On remet la page en place et on redessine tout à la nouvelle taille.
+function afterRotate() {
+  window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+  BC.key = ''; WV.key = '';
+  if (S.loaded && !S.exporting && !S.busy) setupCanvas(video.videoWidth || W, video.videoHeight || H - B);
+}
+window.addEventListener('orientationchange', () => { setTimeout(afterRotate, 150); setTimeout(afterRotate, 600); });
+window.addEventListener('resize', () => { clearTimeout(afterRotate.t); afterRotate.t = setTimeout(afterRotate, 120); });
 video.addEventListener('resize', () => { if (S.loaded && !S.exporting && !S.busy) setupCanvas(video.videoWidth, video.videoHeight); });
 
 function fmt(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
@@ -1107,6 +1116,7 @@ function unlockAudio() {
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // jouer même en mode silencieux
       SCRUB.ac = new (window.AudioContext || window.webkitAudioContext)();
     }
+    if (SCRUB.ac.state === 'closed') { SCRUB.ac = new (window.AudioContext || window.webkitAudioContext)(); SCRUB.pcm = null; }
     if (SCRUB.ac.state !== 'running') {
       SCRUB.ac.resume();
       const b = SCRUB.ac.createBuffer(1, 1, 22050), src = SCRUB.ac.createBufferSource(); // un échantillon muet débloque iOS
@@ -1127,11 +1137,18 @@ function scrubPrime() {
   } catch (e) { SCRUB.buf = null; }
 }
 function scrubSound(t) {
+  if (!video.paused || S.exporting || !S.loaded) return;
   const ac = SCRUB.ac, b = SCRUB.buf;
-  if (!ac || !b || SCRUB.pcm !== S.pcm || !video.paused || S.exporting) return;
+  // iPhone : après une lecture de la vidéo, le son « Web Audio » peut rester coupé (contexte interrompu).
+  // Dans ce cas on joue le petit morceau avec la vidéo elle-même, dont le son marche toujours.
+  if (!ac || !b || SCRUB.pcm !== S.pcm || ac.state !== 'running') {
+    if (ac && ac.state !== 'running' && ac.state !== 'closed') { try { ac.resume(); } catch (e) {} }
+    scrubSoundVideo(t); return;
+  }
+  const pn = performance.now();
+  if (pn - SCRUB.pat < 45) return; // au plus ~22 morceaux par seconde
+  SCRUB.pat = pn;
   const now = ac.currentTime;
-  if (now - SCRUB.at < 0.045) return; // au plus ~22 morceaux par seconde
-  SCRUB.at = now;
   const len = 0.09, src = ac.createBufferSource(), gn = ac.createGain();
   src.buffer = b; src.connect(gn); gn.connect(ac.destination);
   gn.gain.setValueAtTime(0, now);
@@ -1139,6 +1156,16 @@ function scrubSound(t) {
   gn.gain.setValueAtTime(1, now + len - 0.02);
   gn.gain.linearRampToValueAtTime(0, now + len);
   src.start(now, Math.max(0, Math.min(t + S.offset / 1000, b.duration - len)), len);
+}
+// Petit morceau joué par la vidéo : on la lance 110 ms puis on la remet à l'endroit visé
+function scrubSoundVideo(t) {
+  const pn = performance.now();
+  if (pn - (SCRUB.vat || 0) < 150) return;
+  SCRUB.vat = pn; SCRUB.vt = t;
+  S.internalPlay = true; video.muted = false;
+  try { const pr = video.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+  clearTimeout(SCRUB.vto);
+  SCRUB.vto = setTimeout(() => { video.pause(); S.internalPlay = false; if (scrubbing) video.currentTime = SCRUB.vt; }, 110);
 }
 let scrubbing = false;
 // ---- Onde de la barre de lecture : une barre par ~3 px, hauteur = volume (RMS) du son à cet endroit
@@ -1204,8 +1231,9 @@ scrub.addEventListener('change', () => { scrubbing = false; });
     sd.t = Math.min(S.dur, Math.max(0, sd.t + (e.clientX - sd.x) / sd.rc.width * S.dur * f)); sd.x = e.clientX;
     seekTo(sd.t);
   });
-  const end = () => { if (!sd) return; const p = sd.wasPlaying; sd = null; scrubbing = false; lab.hidden = true; if (p) userPlay(); };
+  const end = () => { if (!sd) return; const p = sd.wasPlaying, t = sd.t; sd = null; scrubbing = false; lab.hidden = true; clearTimeout(SCRUB.vto); if (S.internalPlay && !S.exporting) { video.pause(); S.internalPlay = false; } video.currentTime = t; if (p) userPlay(); };
   wb.addEventListener('pointerup', end); wb.addEventListener('pointercancel', end);
+  wb.addEventListener('touchend', () => { unlockAudio(); scrubPrime(); }, { passive: true });
 })();
 document.addEventListener('keydown', e => {
   if (e.code === 'Space' && !/INPUT|SELECT|BUTTON|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); $('#play').click(); }
