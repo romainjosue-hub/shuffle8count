@@ -925,7 +925,8 @@ function placeholder(label) {
   if (label) txt(label, W / 2, VR.y + VR.h * 0.45, `600 ${W * 0.048}px ${BODY}`, MUTED, 'center', 'middle');
 }
 function drawLR() {
-  const r = W * 0.036, m = W * 0.03, y = VR.y + VR.h - m - r;
+  // en haut (choix de Romain, déc. 2026), sous la barre d'état des captures d'écran
+  const r = W * 0.036, m = W * 0.03, y = VR.y + VR.h * 0.17;
   [[VR.x + m + r, 'L'], [VR.x + VR.w - m - r, 'R']].forEach(([x, l]) => {
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
     g.fillStyle = 'rgba(255,255,255,0.92)'; g.fill();
