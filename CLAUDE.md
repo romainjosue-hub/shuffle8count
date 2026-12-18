@@ -17,7 +17,8 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `public/` : ce qui est déployé (index.html, icônes iPhone, manifest).
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
-## Fonctionnement actuel (v2.17, 15 déc. 2026)
+## Fonctionnement actuel (v2.18, 18 déc. 2026)
+- Export, vitesses (v2.18) : on comprenait mal qu'on pouvait en cocher plusieurs. Titre « Speeds · pick one or more », pastilles séparées sur 2 lignes (`.pills`) avec coche et contour orange quand cochées, au lieu d'un sélecteur segmenté.
 - Son au déplacement, secours (v2.17) : sur iPhone le contexte Web Audio peut rester interrompu après une lecture de la vidéo (signalé par Romain sur « Santa Tell Me » tutoriel 0,7x). Si `SCRUB.ac.state !== 'running'`, `scrubSoundVideo()` joue le morceau avec la vidéo elle-même (lecture 110 ms, au plus ~7/s, `S.internalPlay`), puis la remet à l'endroit visé ; au relâché, la vidéo est remise en pause à la position du doigt. Débridage aussi au `touchend` de l'onde. Limitation par `performance.now()` (l'horloge audio ne bouge plus quand le contexte est coupé).
 - Pastilles L/R (v2.17, choix de Romain) : en haut de la vidéo, à 17 % de sa hauteur (`drawLR`), au lieu d'en bas.
 - Rotation (v2.17) : après paysage → portrait, iPhone laissait la page décalée/zoomée (touchers à côté des boutons). `afterRotate()` (sur `orientationchange` et `resize`) remet le défilement à 0 et redessine canvas, bandeau et onde ; viewport `maximum-scale=1` ; `body { position: fixed; inset: 0 }` ; manifest `"orientation": "portrait"` pour l'app de l'écran d'accueil.

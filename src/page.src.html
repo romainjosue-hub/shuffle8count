@@ -125,7 +125,11 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
 .seg button { height: 30px; border-radius: 7px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--label); }
 .seg.three { grid-template-columns: 1fr 1fr 1fr; }
 .seg.six { grid-template-columns: repeat(6, 1fr); }
-.seg.six button { font-size: 14px; padding-left: 0; padding-right: 0; }
+/* Vitesses à exporter : pastilles séparées avec coche (choix multiple), pas un sélecteur à une seule option */
+.pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pills button { height: 38px; border-radius: 19px; border: 1px solid #48484a; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.pills button[aria-pressed="true"] { background: rgba(255,159,10,0.16); border-color: var(--accent); color: var(--accent); }
+.pills button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .seg button[aria-pressed="true"] { background: #636366; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
 
 .info { display: flex; align-items: center; gap: 10px; }
@@ -287,8 +291,8 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
   <div id="exSetup" style="display:grid;gap:14px">
     <div style="display:grid;gap:8px"><span style="font-size:13px;color:var(--label2)">Counts</span>
       <div class="seg three" role="group" aria-label="Counts position"><button id="posBottom" aria-pressed="true">Bottom</button><button id="posCenter" aria-pressed="false">Center</button><button id="posBoth" aria-pressed="false">Both</button></div></div>
-    <div style="display:grid;gap:8px"><span style="font-size:13px;color:var(--label2)">Speeds</span>
-      <div class="seg six" id="exSpeeds" role="group" aria-label="Speeds to export"></div></div>
+    <div style="display:grid;gap:8px"><span style="font-size:13px;color:var(--label2)">Speeds <span style="color:var(--label3)">· pick one or more</span></span>
+      <div class="pills" id="exSpeeds" role="group" aria-label="Speeds to export"></div></div>
     <button id="exGo" class="big">Export video</button>
   </div>
   <div id="exProg" class="setting" style="display:grid;gap:10px">
@@ -526,7 +530,7 @@ function shownTime(now) {
   }
   return video.currentTime;
 }
-const APP_VERSION = '2.17';
+const APP_VERSION = '2.18';
 $('#ver').textContent = 'v' + APP_VERSION;
 // Logo de l'accueil : le point orange fait le tour des 8 temps
 const homeDots = (() => {
@@ -1300,8 +1304,9 @@ $('#openExport').onclick = () => {
 function buildExSpeeds() {
   const box = $('#exSpeeds'); box.innerHTML = '';
   SPEEDS.forEach(p => {
-    const b = document.createElement('button'); b.textContent = p + '%';
-    b.setAttribute('aria-pressed', String(S.exSpeeds.has(p)));
+    const b = document.createElement('button'), on = S.exSpeeds.has(p);
+    b.innerHTML = (on ? '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg>' : '') + p + '%';
+    b.setAttribute('aria-pressed', String(on));
     b.onclick = () => { if (S.exSpeeds.has(p)) { if (S.exSpeeds.size > 1) S.exSpeeds.delete(p); } else S.exSpeeds.add(p); buildExSpeeds(); };
     box.appendChild(b);
   });
