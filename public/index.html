@@ -54,6 +54,7 @@ button.chipb { display: inline-flex; align-items: center; gap: 4px; }
 .bpmmenu button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; color: #fff; font: inherit; font-size: 15px; padding: 12px 14px; cursor: pointer; }
 .bpmmenu button + button { border-top: 0.5px solid #3a3a3c; }
 .bpmmenu button span { color: rgba(235,235,245,.6); }
+.bpmmenu .menuhelp { justify-content: center; color: var(--accent); border-top-width: 6px !important; border-top-color: #1c1c1e !important; }
 .bpmmenu button:active { background: #3a3a3c; }
 button.chipb { border: 0; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button.chipb:active { opacity: .6; }
@@ -213,6 +214,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
       <div id="bpmMenu" class="bpmmenu" role="menu" hidden>
         <button role="menuitem" data-f="2"><span>Half</span><b id="bpmHalf"></b></button>
         <button role="menuitem" data-f="0.5"><span>Double</span><b id="bpmDouble"></b></button>
+        <button role="menuitem" id="bpmHelp" class="menuhelp">How it works</button>
       </div>
     </div>
     <button id="openExport" class="textbtn right">Export</button>
@@ -1820,7 +1822,9 @@ $('#bpmVal').onclick = e => {
   $('#bpmHalf').textContent = Math.round(bpm / 2) + ' BPM'; $('#bpmDouble').textContent = Math.round(bpm * 2) + ' BPM';
   m.hidden = false;
 };
-document.querySelectorAll('#bpmMenu button').forEach(b => b.onclick = e => { e.stopPropagation(); $('#bpmMenu').hidden = true; changeTempo(+b.dataset.f); });
+document.querySelectorAll('#bpmMenu button[data-f]').forEach(b => b.onclick = e => { e.stopPropagation(); $('#bpmMenu').hidden = true; changeTempo(+b.dataset.f); });
+// l'aide est aussi accessible depuis le lecteur, en bas du menu du BPM
+$('#bpmHelp').onclick = e => { e.stopPropagation(); $('#bpmMenu').hidden = true; video.pause(); openHelp(false); };
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.bpmwrap')) $('#bpmMenu').hidden = true; });
 $('#double').onclick = () => changeTempo(0.5);
 $('#tapMode').onclick = () => {

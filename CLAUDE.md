@@ -18,6 +18,7 @@ Outil web pour apprendre une chorégraphie à partir d'une vidéo : miroir, vite
 - `tests/synthetic-beats.test.js` (pistes synthétiques 118–140 BPM) et `tests/stretch.test.js` (ralenti du son) : `node tests/<fichier>`.
 
 ## Fonctionnement actuel (v2.18, 18 déc. 2026)
+- Aide depuis le lecteur (v2.18) : « How it works » en bas du menu du BPM (`#bpmHelp`), ouvre `#helpSheet`.
 - Export, vitesses (v2.18) : on comprenait mal qu'on pouvait en cocher plusieurs. Titre « Speeds · pick one or more », pastilles séparées sur 2 lignes (`.pills`) avec coche et contour orange quand cochées, au lieu d'un sélecteur segmenté.
 - Son au déplacement, secours (v2.17) : sur iPhone le contexte Web Audio peut rester interrompu après une lecture de la vidéo (signalé par Romain sur « Santa Tell Me » tutoriel 0,7x). Si `SCRUB.ac.state !== 'running'`, `scrubSoundVideo()` joue le morceau avec la vidéo elle-même (lecture 110 ms, au plus ~7/s, `S.internalPlay`), puis la remet à l'endroit visé ; au relâché, la vidéo est remise en pause à la position du doigt. Débridage aussi au `touchend` de l'onde. Limitation par `performance.now()` (l'horloge audio ne bouge plus quand le contexte est coupé).
 - Pastilles L/R (v2.17, choix de Romain) : en haut de la vidéo, à 17 % de sa hauteur (`drawLR`), au lieu d'en bas.
